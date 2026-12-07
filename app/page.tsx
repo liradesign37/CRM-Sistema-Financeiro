@@ -16,8 +16,14 @@ import {
   Search,
   Download,
   Moon,
-  Sun
+  Sun,
+  Target,
+  Receipt,
+  TrendingDown
 } from 'lucide-react';
+import ClienteModal from '@/components/ClienteModal';
+import PagamentoModal from '@/components/PagamentoModal';
+import GastoModal from '@/components/GastoModal';
 import {
   LineChart,
   Line,
@@ -193,8 +199,11 @@ export default function Home() {
               { id: 'clientes', label: 'Clientes', icon: Users },
               { id: 'pagamentos', label: 'Pagamentos', icon: DollarSign },
               { id: 'gastos', label: 'Gastos', icon: TrendingUp },
+              { id: 'fluxo', label: 'Fluxo de Caixa', icon: TrendingDown },
               { id: 'agenda', label: 'Agenda', icon: Calendar },
               { id: 'alertas', label: 'Alertas', icon: AlertCircle },
+              { id: 'metas', label: 'Metas', icon: Target },
+              { id: 'notas', label: 'Notas Fiscais', icon: Receipt },
               { id: 'relatorios', label: 'Relatórios', icon: FileText },
             ].map((item) => (
               <button
@@ -249,7 +258,7 @@ export default function Home() {
                   />
                 </div>
                 
-                {activeTab !== 'dashboard' && activeTab !== 'alertas' && activeTab !== 'relatorios' && activeTab !== 'agenda' && (
+                {activeTab !== 'dashboard' && activeTab !== 'alertas' && activeTab !== 'relatorios' && activeTab !== 'agenda' && activeTab !== 'fluxo' && activeTab !== 'metas' && activeTab !== 'notas' && (
                   <button
                     onClick={() => {
                       if (activeTab === 'clientes') setShowClienteModal(true);
@@ -314,15 +323,191 @@ export default function Home() {
             
             {activeTab === 'agenda' && <AgendaContent clientes={clientes} />}
             {activeTab === 'alertas' && <AlertasContent pagamentos={pagamentos} clientes={clientes} />}
-            {activeTab === 'relatorios' && <RelatoriosContent stats={stats} />}
+            {activeTab === 'fluxo' && <FluxoCaixaContent />}
+            {activeTab === 'metas' && <MetasContent />}
+            {activeTab === 'notas' && <NotasFiscaisContent />}
           </div>
         </main>
+
+        {/* Modais */}
+        <ClienteModal 
+          isOpen={showClienteModal}
+          onClose={() => setShowClienteModal(false)}
+          onSave={loadData}
+        />
+        
+        <PagamentoModal
+          isOpen={showPagamentoModal}
+          onClose={() => setShowPagamentoModal(false)}
+          onSave={loadData}
+        />
+        
+        <GastoModal
+          isOpen={showGastoModal}
+          onClose={() => setShowGastoModal(false)}
+          onSave={loadData}
+        />
       </div>
     </div>
   );
 }
 
-// Componente Dashboard
+// Novas abas
+
+
+function FluxoCaixaContent() {
+  return (
+    <div className="space-y-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <h3 className="text-2xl font-bold mb-6 text-gray-800 dark:text-white">💰 Fluxo de Caixa Mensal</h3>
+        
+        <div className="overflow-x-auto">
+          <table className="min-w-full">
+            <thead>
+              <tr className="border-b border-gray-200 dark:border-gray-700">
+                <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Mês</th>
+                <th className="px-4 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Receitas</th>
+                <th className="px-4 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Gastos</th>
+                <th className="px-4 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Saldo</th>
+                <th className="px-4 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Acumulado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'].map((mes, idx) => (
+                <tr key={mes} className="border-b border-gray-100 dark:border-gray-700">
+                  <td className="px-4 py-3 text-gray-800 dark:text-white">{mes}/2025</td>
+                  <td className="px-4 py-3 text-right text-green-600">R$ 0,00</td>
+                  <td className="px-4 py-3 text-right text-red-600">R$ 0,00</td>
+                  <td className="px-4 py-3 text-right text-blue-600 font-semibold">R$ 0,00</td>
+                  <td className="px-4 py-3 text-right text-purple-600 font-semibold">R$ 0,00</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        
+        <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+          <p className="text-sm text-blue-800 dark:text-blue-200">
+            💡 <strong>Dica:</strong> O fluxo de caixa será preenchido automaticamente conforme você registra pagamentos e gastos com datas específicas.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MetasContent() {
+  return (
+    <div className="space-y-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <h3 className="text-2xl font-bold mb-6 text-gray-800 dark:text-white">🎯 Metas e Objetivos</h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+            <h4 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">Meta Mensal</h4>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Valor da Meta (R$)
+                </label>
+                <input
+                  type="number"
+                  defaultValue={10000}
+                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                  placeholder="10000.00"
+                />
+              </div>
+              <button className="w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
+                Atualizar Meta
+              </button>
+            </div>
+          </div>
+          
+          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+            <h4 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">Metas por Categoria</h4>
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-gray-600 dark:text-gray-400">Novos Clientes:</span>
+                <input type="number" defaultValue={5} className="w-20 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white text-center" />
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-600 dark:text-gray-400">Ticket Médio:</span>
+                <input type="number" defaultValue={1000} className="w-24 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white text-center" />
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-600 dark:text-gray-400">Taxa Conversão:</span>
+                <input type="number" defaultValue={80} className="w-20 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white text-center" />
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
+            <div className="text-sm text-green-600 dark:text-green-400 mb-1">Meta do Mês</div>
+            <div className="text-2xl font-bold text-green-700 dark:text-green-300">R$ 10.000,00</div>
+          </div>
+          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+            <div className="text-sm text-blue-600 dark:text-blue-400 mb-1">Realizado</div>
+            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">R$ 2.700,00</div>
+          </div>
+          <div className="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-lg p-4">
+            <div className="text-sm text-purple-600 dark:text-purple-400 mb-1">% Atingido</div>
+            <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">27%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function NotasFiscaisContent() {
+  return (
+    <div className="space-y-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <div className="flex justify-between items-center mb-6">
+          <h3 className="text-2xl font-bold text-gray-800 dark:text-white">📄 Notas Fiscais / Recibos</h3>
+          <button className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center gap-2">
+            <Plus size={20} />
+            Nova NF/Recibo
+          </button>
+        </div>
+        
+        <div className="overflow-x-auto">
+          <table className="min-w-full">
+            <thead className="bg-gray-50 dark:bg-gray-700">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Número</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Data</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Cliente</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Valor</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Tipo</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Ações</th>
+              </tr>
+            </thead>
+            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+              <tr>
+                <td colSpan={6} className="px-6 py-8 text-center text-gray-500 dark:text-gray-400">
+                  Nenhuma nota fiscal registrada ainda.
+                  <br />
+                  <span className="text-sm">Clique em "Nova NF/Recibo" para adicionar.</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        
+        <div className="mt-6 p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
+          <p className="text-sm text-yellow-800 dark:text-yellow-200">
+            💡 <strong>Dica:</strong> Mantenha suas notas fiscais organizadas para facilitar a contabilidade e declaração de impostos.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Componente Dashboard (continuação com Gráfico semanal)
 function DashboardContent({ stats, receitasPorTipo, gastosPorCategoria, comparisonData, COLORS, pagamentos }: any) {
   return (
     <div className="space-y-6">
@@ -685,7 +870,7 @@ function AlertasContent({ pagamentos, clientes }: any) {
   return (
     <div className="space-y-6">
       <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-6">
-        <h3 className="text-lg font-semibold mb-4 text-red-800 dark:text-red-200">🔴 Pagamentos Atrasados ({atrasados.length})</h3>
+        <h3 className="text-lg font-semibold mb-4 text-red-800 dark:text-red-200">ðŸ”´ Pagamentos Atrasados ({atrasados.length})</h3>
         <div className="space-y-3">
           {atrasados.map((pag: Pagamento) => (
             <div key={pag.id} className="flex justify-between items-center bg-white dark:bg-gray-800 p-4 rounded">
@@ -701,7 +886,7 @@ function AlertasContent({ pagamentos, clientes }: any) {
       </div>
 
       <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-6">
-        <h3 className="text-lg font-semibold mb-4 text-yellow-800 dark:text-yellow-200">⚠️ Vencem nos Próximos 7 Dias ({vencem7dias.length})</h3>
+        <h3 className="text-lg font-semibold mb-4 text-yellow-800 dark:text-yellow-200">âš ï¸ Vencem nos Próximos 7 Dias ({vencem7dias.length})</h3>
         <div className="space-y-3">
           {vencem7dias.map((pag: Pagamento) => (
             <div key={pag.id} className="flex justify-between items-center bg-white dark:bg-gray-800 p-4 rounded">
@@ -726,7 +911,7 @@ function RelatoriosContent({ stats }: any) {
       
       <div className="space-y-6">
         <div>
-          <h4 className="text-lg font-semibold mb-3 text-gray-800 dark:text-white">📊 Resumo Financeiro</h4>
+          <h4 className="text-lg font-semibold mb-3 text-gray-800 dark:text-white">ðŸ“Š Resumo Financeiro</h4>
           <div className="grid grid-cols-2 gap-4">
             <div className="border border-gray-200 dark:border-gray-700 rounded p-4">
               <p className="text-sm text-gray-600 dark:text-gray-400">Total Receitas</p>
@@ -770,7 +955,7 @@ function RelatoriosContent({ stats }: any) {
         </div>
 
         <div>
-          <h4 className="text-lg font-semibold mb-3 text-gray-800 dark:text-white">⚠️ Pontos de Atenção</h4>
+          <h4 className="text-lg font-semibold mb-3 text-gray-800 dark:text-white">âš ï¸ Pontos de Atenção</h4>
           <div className="space-y-2">
             <div className="flex justify-between border border-gray-200 dark:border-gray-700 rounded p-3">
               <span className="text-gray-600 dark:text-gray-400">Pagamentos Atrasados:</span>

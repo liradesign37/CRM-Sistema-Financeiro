@@ -1,0 +1,183 @@
+﻿'use client';
+
+import { useState } from 'react';
+import Modal from './Modal';
+import { Cliente, TipoContrato, StatusCliente } from '@/types';
+import { addCliente, updateCliente } from '@/lib/storage';
+
+interface ClienteModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: () => void;
+  cliente?: Cliente;
+}
+
+export default function ClienteModal({ isOpen, onClose, onSave, cliente }: ClienteModalProps) {
+  const [formData, setFormData] = useState<Partial<Cliente>>(
+    cliente || {
+      nome: '',
+      contato: '',
+      tipoContrato: 'Mensal',
+      valorContrato: 0,
+      diaVencimento: 1,
+      status: 'Ativo',
+      observacoes: ''
+    }
+  );
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    const novoCliente: Cliente = {
+      id: cliente?.id || Date.now().toString(),
+      nome: formData.nome!,
+      contato: formData.contato!,
+      tipoContrato: formData.tipoContrato as TipoContrato,
+      valorContrato: Number(formData.valorContrato),
+      diaVencimento: Number(formData.diaVencimento),
+      dataCadastro: cliente?.dataCadastro || new Date().toISOString(),
+      status: formData.status as StatusCliente,
+      observacoes: formData.observacoes
+    };
+
+    if (cliente) {
+      updateCliente(cliente.id, novoCliente);
+    } else {
+      addCliente(novoCliente);
+    }
+    
+    onSave();
+    onClose();
+  };
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title={cliente ? 'Editar Cliente' : 'Novo Cliente'}>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Nome/Empresa *
+          </label>
+          <input
+            type="text"
+            required
+            value={formData.nome}
+            onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            placeholder="Nome do cliente"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Contato *
+          </label>
+          <input
+            type="text"
+            required
+            value={formData.contato}
+            onChange={(e) => setFormData({ ...formData, contato: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            placeholder="(11) 99999-9999"
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Tipo de Contrato *
+            </label>
+            <select
+              required
+              value={formData.tipoContrato}
+              onChange={(e) => setFormData({ ...formData, tipoContrato: e.target.value as TipoContrato })}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            >
+              <option value="Semanal">Semanal</option>
+              <option value="Quinzenal">Quinzenal</option>
+              <option value="Mensal">Mensal</option>
+              <option value="Avulso">Avulso</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Status *
+            </label>
+            <select
+              required
+              value={formData.status}
+              onChange={(e) => setFormData({ ...formData, status: e.target.value as StatusCliente })}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            >
+              <option value="Ativo">Ativo</option>
+              <option value="Inativo">Inativo</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Valor do Contrato *
+            </label>
+            <input
+              type="number"
+              required
+              min="0"
+              step="0.01"
+              value={formData.valorContrato}
+              onChange={(e) => setFormData({ ...formData, valorContrato: parseFloat(e.target.value) })}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+              placeholder="0.00"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Dia de Vencimento *
+            </label>
+            <input
+              type="number"
+              required
+              min="1"
+              max="31"
+              value={formData.diaVencimento}
+              onChange={(e) => setFormData({ ...formData, diaVencimento: parseInt(e.target.value) })}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+              placeholder="1-31"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Observações
+          </label>
+          <textarea
+            value={formData.observacoes}
+            onChange={(e) => setFormData({ ...formData, observacoes: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            rows={3}
+            placeholder="Observações sobre o cliente..."
+          />
+        </div>
+
+        <div className="flex gap-3 pt-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+          >
+            {cliente ? 'Atualizar' : 'Salvar'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

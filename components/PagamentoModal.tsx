@@ -1,0 +1,212 @@
+﻿'use client';
+
+import { useState } from 'react';
+import Modal from './Modal';
+import { Pagamento, TipoContrato, FormaPagamento, StatusPagamento } from '@/types';
+import { addPagamento, updatePagamento, getClientes } from '@/lib/storage';
+import { format } from 'date-fns';
+
+interface PagamentoModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: () => void;
+  pagamento?: Pagamento;
+}
+
+export default function PagamentoModal({ isOpen, onClose, onSave, pagamento }: PagamentoModalProps) {
+  const clientes = getClientes();
+  
+  const [formData, setFormData] = useState<Partial<Pagamento>>(
+    pagamento || {
+      clienteId: '',
+      clienteNome: '',
+      tipoContrato: 'Mensal',
+      periodoReferente: '',
+      valor: 0,
+      formaPagamento: 'PIX',
+      dataVencimento: format(new Date(), 'yyyy-MM-dd'),
+      dataPagamento: '',
+      status: 'Pendente',
+      observacoes: ''
+    }
+  );
+
+  const handleClienteChange = (clienteId: string) => {
+    const cliente = clientes.find(c => c.id === clienteId);
+    if (cliente) {
+      setFormData({
+        ...formData,
+        clienteId: cliente.id,
+        clienteNome: cliente.nome,
+        tipoContrato: cliente.tipoContrato,
+        valor: cliente.valorContrato
+      });
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Calcular status automaticamente
+    let status: StatusPagamento = 'Pendente';
+    if (formData.dataPagamento) {
+      status = 'Pago';
+    } else if (formData.dataVencimento && new Date(formData.dataVencimento) < new Date()) {
+      status = 'Atrasado';
+    }
+    
+    const novoPagamento: Pagamento = {
+      id: pagamento?.id || Date.now().toString(),
+      clienteId: formData.clienteId!,
+      clienteNome: formData.clienteNome!,
+      tipoContrato: formData.tipoContrato as TipoContrato,
+      periodoReferente: formData.periodoReferente!,
+      valor: Number(formData.valor),
+      formaPagamento: formData.formaPagamento as FormaPagamento,
+      dataVencimento: formData.dataVencimento!,
+      dataPagamento: formData.dataPagamento,
+      status,
+      observacoes: formData.observacoes
+    };
+
+    if (pagamento) {
+      updatePagamento(pagamento.id, novoPagamento);
+    } else {
+      addPagamento(novoPagamento);
+    }
+    
+    onSave();
+    onClose();
+  };
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title={pagamento ? 'Editar Pagamento' : 'Novo Pagamento'}>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Cliente *
+          </label>
+          <select
+            required
+            value={formData.clienteId}
+            onChange={(e) => handleClienteChange(e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+          >
+            <option value="">Selecione um cliente</option>
+            {clientes.filter(c => c.status === 'Ativo').map(cliente => (
+              <option key={cliente.id} value={cliente.id}>
+                {cliente.nome} - {cliente.tipoContrato}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Período Referente *
+          </label>
+          <input
+            type="text"
+            required
+            value={formData.periodoReferente}
+            onChange={(e) => setFormData({ ...formData, periodoReferente: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            placeholder="Ex: Janeiro/2025 ou Semana 1 - Jan/2025"
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Valor *
+            </label>
+            <input
+              type="number"
+              required
+              min="0"
+              step="0.01"
+              value={formData.valor}
+              onChange={(e) => setFormData({ ...formData, valor: parseFloat(e.target.value) })}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+              placeholder="0.00"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Forma de Pagamento
+            </label>
+            <select
+              value={formData.formaPagamento}
+              onChange={(e) => setFormData({ ...formData, formaPagamento: e.target.value as FormaPagamento })}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            >
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="PIX">PIX</option>
+              <option value="CartÃ£o DÃ©bito">CartÃ£o DÃ©bito</option>
+              <option value="CartÃ£o CrÃ©dito">CartÃ£o CrÃ©dito</option>
+              <option value="TransferÃªncia">TransferÃªncia</option>
+              <option value="Boleto">Boleto</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Data Vencimento *
+            </label>
+            <input
+              type="date"
+              required
+              value={formData.dataVencimento}
+              onChange={(e) => setFormData({ ...formData, dataVencimento: e.target.value })}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Data Pagamento
+            </label>
+            <input
+              type="date"
+              value={formData.dataPagamento}
+              onChange={(e) => setFormData({ ...formData, dataPagamento: e.target.value })}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Observações
+          </label>
+          <textarea
+            value={formData.observacoes}
+            onChange={(e) => setFormData({ ...formData, observacoes: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            rows={2}
+            placeholder="Observações..."
+          />
+        </div>
+
+        <div className="flex gap-3 pt-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+          >
+            {pagamento ? 'Atualizar' : 'Salvar'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
