@@ -83,6 +83,8 @@ export default function Home() {
   const [showPagamentoModal, setShowPagamentoModal] = useState(false);
   const [showGastoModal, setShowGastoModal] = useState(false);
   const [editingCliente, setEditingCliente] = useState<Cliente | null>(null);
+  const [editingPagamento, setEditingPagamento] = useState<Pagamento | null>(null);
+  const [editingGasto, setEditingGasto] = useState<Gasto | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -308,6 +310,10 @@ export default function Home() {
               <PagamentosContent 
                 pagamentos={pagamentos}
                 searchTerm={searchTerm}
+                onEdit={(pagamento: Pagamento) => {
+                  setEditingPagamento(pagamento);
+                  setShowPagamentoModal(true);
+                }}
                 onDelete={(id: string) => {
                   deletePagamento(id);
                   loadData();
@@ -319,6 +325,10 @@ export default function Home() {
               <GastosContent 
                 gastos={gastos}
                 searchTerm={searchTerm}
+                onEdit={(gasto: Gasto) => {
+                  setEditingGasto(gasto);
+                  setShowGastoModal(true);
+                }}
                 onDelete={(id: string) => {
                   deleteGasto(id);
                   loadData();
@@ -347,14 +357,22 @@ export default function Home() {
         
         <PagamentoModal
           isOpen={showPagamentoModal}
-          onClose={() => setShowPagamentoModal(false)}
+          onClose={() => {
+            setShowPagamentoModal(false);
+            setEditingPagamento(null);
+          }}
           onSave={loadData}
+          editingPagamento={editingPagamento}
         />
         
         <GastoModal
           isOpen={showGastoModal}
-          onClose={() => setShowGastoModal(false)}
+          onClose={() => {
+            setShowGastoModal(false);
+            setEditingGasto(null);
+          }}
           onSave={loadData}
+          editingGasto={editingGasto}
         />
       </div>
     </div>
@@ -759,7 +777,7 @@ function ClientesContent({ clientes, searchTerm, onEdit, onDelete }: any) {
   );
 }
 
-function PagamentosContent({ pagamentos, searchTerm, onDelete }: any) {
+function PagamentosContent({ pagamentos, searchTerm, onEdit, onDelete }: any) {
   const filtered = pagamentos.filter((p: Pagamento) =>
     p.clienteNome.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -785,7 +803,8 @@ function PagamentosContent({ pagamentos, searchTerm, onDelete }: any) {
               <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">R$ {pag.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
               <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{format(new Date(pag.dataVencimento), 'dd/MM/yyyy')}</td>
               <td className="px-6 py-4 whitespace-nowrap"><StatusBadge status={pag.status} /></td>
-              <td className="px-6 py-4 whitespace-nowrap">
+              <td className="px-6 py-4 whitespace-nowrap space-x-2">
+                <button onClick={() => onEdit(pag)} className="text-blue-600 hover:text-blue-900">Editar</button>
                 <button onClick={() => onDelete(pag.id)} className="text-red-600 hover:text-red-900">Excluir</button>
               </td>
             </tr>
@@ -796,7 +815,7 @@ function PagamentosContent({ pagamentos, searchTerm, onDelete }: any) {
   );
 }
 
-function GastosContent({ gastos, searchTerm, onDelete }: any) {
+function GastosContent({ gastos, searchTerm, onEdit, onDelete }: any) {
   const filtered = gastos.filter((g: Gasto) =>
     g.descricao.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -822,7 +841,8 @@ function GastosContent({ gastos, searchTerm, onDelete }: any) {
               <td className="px-6 py-4 text-gray-800 dark:text-white">{gasto.descricao}</td>
               <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">R$ {gasto.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
               <td className="px-6 py-4 whitespace-nowrap"><StatusBadge status={gasto.status} /></td>
-              <td className="px-6 py-4 whitespace-nowrap">
+              <td className="px-6 py-4 whitespace-nowrap space-x-2">
+                <button onClick={() => onEdit(gasto)} className="text-blue-600 hover:text-blue-900">Editar</button>
                 <button onClick={() => onDelete(gasto.id)} className="text-red-600 hover:text-red-900">Excluir</button>
               </td>
             </tr>

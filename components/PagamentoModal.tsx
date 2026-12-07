@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useState } from 'react';
+ import { useState, useEffect } from 'react';
 import Modal from './Modal';
 import { Pagamento, TipoContrato, FormaPagamento, StatusPagamento } from '@/types';
 import { addPagamento, updatePagamento, getClientes } from '@/lib/storage';
@@ -10,26 +10,48 @@ interface PagamentoModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: () => void;
-  pagamento?: Pagamento;
+  editingPagamento?: Pagamento | null;
 }
 
-export default function PagamentoModal({ isOpen, onClose, onSave, pagamento }: PagamentoModalProps) {
+export default function PagamentoModal({ isOpen, onClose, onSave, editingPagamento }: PagamentoModalProps) {
   const clientes = getClientes();
   
-  const [formData, setFormData] = useState<Partial<Pagamento>>(
-    pagamento || {
-      clienteId: '',
-      clienteNome: '',
-      tipoContrato: 'Mensal',
-      periodoReferente: '',
-      valor: 0,
-      formaPagamento: 'PIX',
-      dataVencimento: format(new Date(), 'yyyy-MM-dd'),
-      dataPagamento: '',
-      status: 'Pendente',
-      observacoes: ''
+  const [formData, setFormData] = useState<Partial<Pagamento>>({
+    clienteId: '',
+    clienteNome: '',
+    tipoContrato: 'Mensal',
+    periodoReferente: '',
+    valor: 0,
+    formaPagamento: 'PIX',
+    dataVencimento: format(new Date(), 'yyyy-MM-dd'),
+    dataPagamento: '',
+    status: 'Pendente',
+    observacoes: ''
+  });
+
+  // Atualiza formData quando editingPagamento mudar
+  useEffect(() => {
+    if (editingPagamento) {
+      setFormData({
+        ...editingPagamento,
+        dataVencimento: editingPagamento.dataVencimento ? format(new Date(editingPagamento.dataVencimento), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
+        dataPagamento: editingPagamento.dataPagamento ? format(new Date(editingPagamento.dataPagamento), 'yyyy-MM-dd') : ''
+      });
+    } else {
+      setFormData({
+        clienteId: '',
+        clienteNome: '',
+        tipoContrato: 'Mensal',
+        periodoReferente: '',
+        valor: 0,
+        formaPagamento: 'PIX',
+        dataVencimento: format(new Date(), 'yyyy-MM-dd'),
+        dataPagamento: '',
+        status: 'Pendente',
+        observacoes: ''
+      });
     }
-  );
+  }, [editingPagamento, isOpen]);
 
   const handleClienteChange = (clienteId: string) => {
     const cliente = clientes.find(c => c.id === clienteId);
@@ -56,7 +78,7 @@ export default function PagamentoModal({ isOpen, onClose, onSave, pagamento }: P
     }
     
     const novoPagamento: Pagamento = {
-      id: pagamento?.id || Date.now().toString(),
+      id: editingPagamento?.id || Date.now().toString(),
       clienteId: formData.clienteId!,
       clienteNome: formData.clienteNome!,
       tipoContrato: formData.tipoContrato as TipoContrato,
@@ -69,8 +91,8 @@ export default function PagamentoModal({ isOpen, onClose, onSave, pagamento }: P
       observacoes: formData.observacoes
     };
 
-    if (pagamento) {
-      updatePagamento(pagamento.id, novoPagamento);
+    if (editingPagamento) {
+      updatePagamento(editingPagamento.id, novoPagamento);
     } else {
       addPagamento(novoPagamento);
     }
@@ -80,7 +102,7 @@ export default function PagamentoModal({ isOpen, onClose, onSave, pagamento }: P
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={pagamento ? 'Editar Pagamento' : 'Novo Pagamento'}>
+    <Modal isOpen={isOpen} onClose={onClose} title={editingPagamento ? 'Editar Pagamento' : 'Novo Pagamento'}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -143,9 +165,9 @@ export default function PagamentoModal({ isOpen, onClose, onSave, pagamento }: P
             >
               <option value="Dinheiro">Dinheiro</option>
               <option value="PIX">PIX</option>
-              <option value="CartÃ£o DÃ©bito">CartÃ£o DÃ©bito</option>
-              <option value="CartÃ£o CrÃ©dito">CartÃ£o CrÃ©dito</option>
-              <option value="TransferÃªncia">TransferÃªncia</option>
+              <option value="Cartão Débito">Cartão Débito</option>
+              <option value="Cartão Crédito">Cartão Crédito</option>
+              <option value="Transferência">Transferência</option>
               <option value="Boleto">Boleto</option>
             </select>
           </div>
@@ -203,7 +225,7 @@ export default function PagamentoModal({ isOpen, onClose, onSave, pagamento }: P
             type="submit"
             className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
           >
-            {pagamento ? 'Atualizar' : 'Salvar'}
+            {editingPagamento ? 'Atualizar' : 'Salvar'}
           </button>
         </div>
       </form>

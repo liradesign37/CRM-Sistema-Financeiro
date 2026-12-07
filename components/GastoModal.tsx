@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Modal from './Modal';
 import { Gasto, CategoriaGasto, FormaPagamento } from '@/types';
 import { addGasto, updateGasto } from '@/lib/storage';
@@ -10,27 +10,45 @@ interface GastoModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: () => void;
-  gasto?: Gasto;
+  editingGasto?: Gasto | null;
 }
 
-export default function GastoModal({ isOpen, onClose, onSave, gasto }: GastoModalProps) {
-  const [formData, setFormData] = useState<Partial<Gasto>>(
-    gasto || {
-      data: format(new Date(), 'yyyy-MM-dd'),
-      categoria: 'Outros',
-      descricao: '',
-      valor: 0,
-      formaPagamento: 'Dinheiro',
-      status: 'Pendente',
-      observacoes: ''
+export default function GastoModal({ isOpen, onClose, onSave, editingGasto }: GastoModalProps) {
+  const [formData, setFormData] = useState<Partial<Gasto>>({
+    data: format(new Date(), 'yyyy-MM-dd'),
+    categoria: 'Outros',
+    descricao: '',
+    valor: 0,
+    formaPagamento: 'Dinheiro',
+    status: 'Pendente',
+    observacoes: ''
+  });
+
+  // Atualiza formData quando editingGasto mudar
+  useEffect(() => {
+    if (editingGasto) {
+      setFormData({
+        ...editingGasto,
+        data: editingGasto.data ? format(new Date(editingGasto.data), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd')
+      });
+    } else {
+      setFormData({
+        data: format(new Date(), 'yyyy-MM-dd'),
+        categoria: 'Outros',
+        descricao: '',
+        valor: 0,
+        formaPagamento: 'Dinheiro',
+        status: 'Pendente',
+        observacoes: ''
+      });
     }
-  );
+  }, [editingGasto, isOpen]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
     const novoGasto: Gasto = {
-      id: gasto?.id || Date.now().toString(),
+      id: editingGasto?.id || Date.now().toString(),
       data: formData.data!,
       categoria: formData.categoria as CategoriaGasto,
       descricao: formData.descricao!,
@@ -40,8 +58,8 @@ export default function GastoModal({ isOpen, onClose, onSave, gasto }: GastoModa
       observacoes: formData.observacoes
     };
 
-    if (gasto) {
-      updateGasto(gasto.id, novoGasto);
+    if (editingGasto) {
+      updateGasto(editingGasto.id, novoGasto);
     } else {
       addGasto(novoGasto);
     }
@@ -51,7 +69,7 @@ export default function GastoModal({ isOpen, onClose, onSave, gasto }: GastoModa
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={gasto ? 'Editar Gasto' : 'Novo Gasto'}>
+    <Modal isOpen={isOpen} onClose={onClose} title={editingGasto ? 'Editar Gasto' : 'Novo Gasto'}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <div>
@@ -79,7 +97,7 @@ export default function GastoModal({ isOpen, onClose, onSave, gasto }: GastoModa
             >
               <option value="Materiais">Materiais</option>
               <option value="Aluguel">Aluguel</option>
-              <option value="SalÃ¡rios">SalÃ¡rios</option>
+              <option value="Salários">Salários</option>
               <option value="Marketing">Marketing</option>
               <option value="Outros">Outros</option>
             </select>
@@ -88,7 +106,7 @@ export default function GastoModal({ isOpen, onClose, onSave, gasto }: GastoModa
 
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            DescriÃ§Ã£o *
+            Descrição *
           </label>
           <input
             type="text"
@@ -96,7 +114,7 @@ export default function GastoModal({ isOpen, onClose, onSave, gasto }: GastoModa
             value={formData.descricao}
             onChange={(e) => setFormData({ ...formData, descricao: e.target.value })}
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-            placeholder="DescriÃ§Ã£o do gasto"
+            placeholder="Descrição do gasto"
           />
         </div>
 
@@ -129,9 +147,9 @@ export default function GastoModal({ isOpen, onClose, onSave, gasto }: GastoModa
             >
               <option value="Dinheiro">Dinheiro</option>
               <option value="PIX">PIX</option>
-              <option value="CartÃ£o DÃ©bito">CartÃ£o DÃ©bito</option>
-              <option value="CartÃ£o CrÃ©dito">CartÃ£o CrÃ©dito</option>
-              <option value="TransferÃªncia">TransferÃªncia</option>
+              <option value="Cartão Débito">Cartão Débito</option>
+              <option value="Cartão Crédito">Cartão Crédito</option>
+              <option value="Transferência">Transferência</option>
               <option value="Boleto">Boleto</option>
             </select>
           </div>
@@ -177,7 +195,7 @@ export default function GastoModal({ isOpen, onClose, onSave, gasto }: GastoModa
             type="submit"
             className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
           >
-            {gasto ? 'Atualizar' : 'Salvar'}
+            {editingGasto ? 'Atualizar' : 'Salvar'}
           </button>
         </div>
       </form>
