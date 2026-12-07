@@ -148,23 +148,6 @@ export default function LoginPage() {
               : 'Não tem conta? Criar agora'}
           </button>
         </div>
-
-        <div className="mt-8 p-4 bg-blue-50 rounded-lg border border-blue-200">
-          <p className="text-sm text-blue-800 text-center font-medium mb-2">
-            🔐 Credenciais Padrão
-          </p>
-          <div className="text-xs text-blue-700 space-y-1">
-            <p><strong>Usuário:</strong> lira design</p>
-            <p><strong>Senha:</strong> erbdhcwu</p>
-          </div>
-        </div>
-
-        <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-          <p className="text-xs text-gray-600 text-center">
-            💡 Você também pode criar sua própria conta clicando em "Criar Conta".
-            Todos os dados ficam salvos apenas no seu navegador.
-          </p>
-        </div>
       </div>
     </div>
   );
