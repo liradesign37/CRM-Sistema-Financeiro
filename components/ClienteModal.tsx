@@ -132,21 +132,42 @@ export default function ClienteModal({ isOpen, onClose, onSave, cliente }: Clien
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Dia de Vencimento *
-            </label>
-            <input
-              type="number"
-              required
-              min="1"
-              max="31"
-              value={formData.diaVencimento}
-              onChange={(e) => setFormData({ ...formData, diaVencimento: parseInt(e.target.value) })}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-              placeholder="1-31"
-            />
-          </div>
+          {/* Campo muda dependendo do tipo de contrato */}
+          {formData.tipoContrato !== 'Avulso' && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                {formData.tipoContrato === 'Mensal' ? 'Dia do Vencimento *' : 'Dia da Semana *'}
+              </label>
+              
+              {formData.tipoContrato === 'Mensal' ? (
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  max="31"
+                  value={formData.diaVencimento}
+                  onChange={(e) => setFormData({ ...formData, diaVencimento: parseInt(e.target.value) })}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                  placeholder="1 a 31"
+                />
+              ) : (
+                <select
+                  required
+                  value={formData.diaVencimento}
+                  onChange={(e) => setFormData({ ...formData, diaVencimento: parseInt(e.target.value) })}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                >
+                  <option value="0">Domingo</option>
+                  <option value="1">Segunda-feira</option>
+                  <option value="2">Terça-feira</option>
+                  <option value="3">Quarta-feira</option>
+                  <option value="4">Quinta-feira</option>
+                  <option value="5">Sexta-feira</option>
+                  <option value="6">Sábado</option>
+                </select>
+              )}
+            </div>
+          )}
         </div>
 
         <div>
