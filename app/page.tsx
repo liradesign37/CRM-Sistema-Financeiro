@@ -983,7 +983,7 @@ function AlertasContent({ pagamentos, clientes }: any) {
   return (
     <div className="space-y-6">
       <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-6">
-        <h3 className="text-lg font-semibold mb-4 text-red-800 dark:text-red-200">ðŸ”´ Pagamentos Atrasados ({atrasados.length})</h3>
+        <h3 className="text-lg font-semibold mb-4 text-red-800 dark:text-red-200">Pagamentos Atrasados ({atrasados.length})</h3>
         <div className="space-y-3">
           {atrasados.map((pag: Pagamento) => (
             <div key={pag.id} className="flex justify-between items-center bg-white dark:bg-gray-800 p-4 rounded">
@@ -999,7 +999,7 @@ function AlertasContent({ pagamentos, clientes }: any) {
       </div>
 
       <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-6">
-        <h3 className="text-lg font-semibold mb-4 text-yellow-800 dark:text-yellow-200"> Vencem nos Próximos 7 Dias ({vencem7dias.length})</h3>
+        <h3 className="text-lg font-semibold mb-4 text-yellow-800 dark:text-yellow-200">Vencem nos Próximos 7 Dias ({vencem7dias.length})</h3>
         <div className="space-y-3">
           {vencem7dias.map((pag: Pagamento) => (
             <div key={pag.id} className="flex justify-between items-center bg-white dark:bg-gray-800 p-4 rounded">
@@ -1024,7 +1024,7 @@ function RelatoriosContent({ stats }: any) {
       
       <div className="space-y-6">
         <div>
-          <h4 className="text-lg font-semibold mb-3 text-gray-800 dark:text-white">ðŸ“Š Resumo Financeiro</h4>
+          <h4 className="text-lg font-semibold mb-3 text-gray-800 dark:text-white">Resumo Financeiro</h4>
           <div className="grid grid-cols-2 gap-4">
             <div className="border border-gray-200 dark:border-gray-700 rounded p-4">
               <p className="text-sm text-gray-600 dark:text-gray-400">Total Receitas</p>
