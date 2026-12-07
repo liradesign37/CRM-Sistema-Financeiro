@@ -461,7 +461,7 @@ export default function Home() {
             {activeTab === 'agenda' && <AgendaContent clientes={clientes} />}
             {activeTab === 'alertas' && <AlertasContent pagamentos={pagamentos} clientes={clientes} />}
             {activeTab === 'fluxo' && <FluxoCaixaContent pagamentos={pagamentos} gastos={gastos} />}
-            {activeTab === 'metas' && <MetasContent />}
+            {activeTab === 'metas' && <MetasContent pagamentos={pagamentos} clientes={clientes} />}
             {activeTab === 'notas' && <NotasFiscaisContent />}
           </div>
         </main>
@@ -633,7 +633,7 @@ function FluxoCaixaContent({ pagamentos, gastos }: any) {
   );
 }
 
-function MetasContent() {
+function MetasContent({ pagamentos, clientes }: any) {
   const [metaMensal, setMetaMensalState] = useState(getMetaMensal());
   const [inputMeta, setInputMeta] = useState(metaMensal);
 
@@ -643,6 +643,27 @@ function MetasContent() {
     alert('Meta atualizada com sucesso!');
     window.location.reload();
   };
+
+  // Calcular receitas do mês atual
+  const hoje = new Date();
+  const mesAtual = hoje.getMonth();
+  const anoAtual = hoje.getFullYear();
+  
+  const receitasMesAtual = pagamentos
+    .filter((p: Pagamento) => {
+      if (p.status !== 'Pago' || !p.dataPagamento) return false;
+      const dataPag = new Date(p.dataPagamento);
+      return dataPag.getMonth() === mesAtual && dataPag.getFullYear() === anoAtual;
+    })
+    .reduce((sum: number, p: Pagamento) => sum + p.valor, 0);
+
+  const percentualAtingido = metaMensal > 0 ? (receitasMesAtual / metaMensal) * 100 : 0;
+
+  // Calcular ticket médio
+  const clientesAtivos = clientes.filter((c: Cliente) => c.status === 'Ativo');
+  const ticketMedio = clientesAtivos.length > 0 
+    ? clientesAtivos.reduce((sum: number, c: Cliente) => sum + c.valorContrato, 0) / clientesAtivos.length 
+    : 0;
 
   return (
     <div className="space-y-6">
@@ -675,19 +696,25 @@ function MetasContent() {
           </div>
           
           <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-6">
-            <h4 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">Metas por Categoria</h4>
+            <h4 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">Estatísticas</h4>
             <div className="space-y-3">
               <div className="flex justify-between items-center">
-                <span className="text-gray-600 dark:text-gray-400">Novos Clientes:</span>
-                <input type="number" defaultValue={5} className="w-20 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white text-center" />
+                <span className="text-gray-600 dark:text-gray-400">Clientes Ativos:</span>
+                <span className="font-semibold text-gray-800 dark:text-white">{clientesAtivos.length}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-gray-600 dark:text-gray-400">Ticket Médio:</span>
-                <input type="number" defaultValue={1000} className="w-24 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white text-center" />
+                <span className="font-semibold text-gray-800 dark:text-white">R$ {ticketMedio.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-gray-600 dark:text-gray-400">Taxa Conversão:</span>
-                <input type="number" defaultValue={80} className="w-20 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white text-center" />
+                <span className="text-gray-600 dark:text-gray-400">Pagamentos Mês:</span>
+                <span className="font-semibold text-gray-800 dark:text-white">
+                  {pagamentos.filter((p: Pagamento) => {
+                    if (!p.dataPagamento) return false;
+                    const dataPag = new Date(p.dataPagamento);
+                    return dataPag.getMonth() === mesAtual && dataPag.getFullYear() === anoAtual;
+                  }).length}
+                </span>
               </div>
             </div>
           </div>
@@ -700,11 +727,11 @@ function MetasContent() {
           </div>
           <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
             <div className="text-sm text-blue-600 dark:text-blue-400 mb-1">Realizado</div>
-            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">R$ 2.700,00</div>
+            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">R$ {receitasMesAtual.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</div>
           </div>
           <div className="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-lg p-4">
             <div className="text-sm text-purple-600 dark:text-purple-400 mb-1">% Atingido</div>
-            <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">27%</div>
+            <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">{percentualAtingido.toFixed(1)}%</div>
           </div>
         </div>
       </div>
