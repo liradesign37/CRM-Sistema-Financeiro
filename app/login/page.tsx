@@ -2,82 +2,65 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { loginSupabase, createUserSupabase } from '@/lib/supabase-storage';
 
 export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isCreatingAccount, setIsCreatingAccount] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setIsLoading(true);
 
-    // Buscar usuários do localStorage
-    const usersJson = localStorage.getItem('users');
-    let users = usersJson ? JSON.parse(usersJson) : [];
-
-    // Se não tem usuários, criar usuário padrão
-    if (users.length === 0) {
-      const defaultUser = {
-        id: '1',
-        username: 'lira design',
-        password: 'erbdhcwu',
-        role: 'admin',
-        createdAt: new Date().toISOString()
-      };
-      users = [defaultUser];
-      localStorage.setItem('users', JSON.stringify(users));
-    }
-
-    // Verificar credenciais
-    const user = users.find((u: any) => u.username === username && u.password === password);
-    
-    if (user) {
-      localStorage.setItem('currentUser', JSON.stringify(user));
-      router.push('/');
-    } else {
-      setError('Usuário ou senha incorretos');
+    try {
+      const user = await loginSupabase(username, password);
+      
+      if (user) {
+        localStorage.setItem('currentUser', JSON.stringify(user));
+        router.push('/');
+      } else {
+        setError('Usuário ou senha incorretos');
+      }
+    } catch (err) {
+      setError('Erro ao fazer login. Tente novamente.');
+      console.error(err);
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleCreateAccount = (e: React.FormEvent) => {
+  const handleCreateAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setIsLoading(true);
 
     if (username.length < 3) {
       setError('Usuário deve ter pelo menos 3 caracteres');
+      setIsLoading(false);
       return;
     }
 
     if (password.length < 4) {
       setError('Senha deve ter pelo menos 4 caracteres');
+      setIsLoading(false);
       return;
     }
 
-    const usersJson = localStorage.getItem('users');
-    const users = usersJson ? JSON.parse(usersJson) : [];
-
-    // Verificar se usuário já existe
-    if (users.find((u: any) => u.username === username)) {
-      setError('Este usuário já existe');
-      return;
+    try {
+      const user = await createUserSupabase(username, password);
+      localStorage.setItem('currentUser', JSON.stringify(user));
+      router.push('/');
+    } catch (err: any) {
+      setError(err.message || 'Erro ao criar conta. Tente novamente.');
+      console.error(err);
+    } finally {
+      setIsLoading(false);
     }
-
-    // Criar novo usuário
-    const newUser = {
-      id: Date.now().toString(),
-      username: username,
-      password: password,
-      role: users.length === 0 ? 'admin' : 'user',
-      createdAt: new Date().toISOString()
-    };
-
-    users.push(newUser);
-    localStorage.setItem('users', JSON.stringify(users));
-    localStorage.setItem('currentUser', JSON.stringify(newUser));
-    router.push('/');
   };
 
   return (
@@ -127,9 +110,10 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            className="w-full bg-blue-500 text-white py-3 rounded-lg font-semibold hover:bg-blue-600 transition-colors"
+            disabled={isLoading}
+            className="w-full bg-blue-500 text-white py-3 rounded-lg font-semibold hover:bg-blue-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
           >
-            {isCreatingAccount ? 'Criar Conta' : 'Entrar'}
+            {isLoading ? 'Aguarde...' : (isCreatingAccount ? 'Criar Conta' : 'Entrar')}
           </button>
         </form>
 
