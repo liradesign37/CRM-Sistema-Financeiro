@@ -47,6 +47,7 @@ import {
   getPagamentos, 
   getGastos, 
   getMetaMensal,
+  setMetaMensal,
   initializeSampleData,
   addCliente,
   addPagamento,
@@ -55,8 +56,9 @@ import {
   deletePagamento,
   deleteGasto,
   updatePagamento,
-  updateGasto
-} from '@/lib/storage';
+  updateGasto,
+  updateCliente
+} from '@/lib/storage-wrapper';
 import { format, isAfter, isBefore, addDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -121,10 +123,20 @@ export default function Home() {
     }
   }, [clientes, pagamentos, gastos, mounted]);
 
-  const loadData = () => {
-    setClientes(getClientes());
-    setPagamentos(getPagamentos());
-    setGastos(getGastos());
+  const loadData = async () => {
+    try {
+      const [clientesData, pagamentosData, gastosData] = await Promise.all([
+        getClientes(),
+        getPagamentos(),
+        getGastos()
+      ]);
+      
+      setClientes(clientesData);
+      setPagamentos(pagamentosData);
+      setGastos(gastosData);
+    } catch (error) {
+      console.error('Erro ao carregar dados:', error);
+    }
   };
 
   const calculateStats = () => {
@@ -187,11 +199,17 @@ export default function Home() {
     localStorage.setItem('darkMode', newDarkMode.toString());
   };
 
-  const handleExportData = () => {
+  const handleExportData = async () => {
+    const [clientesData, pagamentosData, gastosData] = await Promise.all([
+      getClientes(),
+      getPagamentos(),
+      getGastos()
+    ]);
+    
     const data = {
-      clientes: getClientes(),
-      pagamentos: getPagamentos(),
-      gastos: getGastos(),
+      clientes: clientesData,
+      pagamentos: pagamentosData,
+      gastos: gastosData,
       metaMensal: getMetaMensal(),
       dataExportacao: new Date().toISOString()
     };
@@ -403,8 +421,8 @@ export default function Home() {
                   setEditingCliente(cliente);
                   setShowClienteModal(true);
                 }}
-                onDelete={(id: string) => {
-                  deleteCliente(id);
+                onDelete={async (id: string) => {
+                  await deleteCliente(id);
                   loadData();
                 }}
               />
@@ -418,8 +436,8 @@ export default function Home() {
                   setEditingPagamento(pagamento);
                   setShowPagamentoModal(true);
                 }}
-                onDelete={(id: string) => {
-                  deletePagamento(id);
+                onDelete={async (id: string) => {
+                  await deletePagamento(id);
                   loadData();
                 }}
               />
@@ -433,8 +451,8 @@ export default function Home() {
                   setEditingGasto(gasto);
                   setShowGastoModal(true);
                 }}
-                onDelete={(id: string) => {
-                  deleteGasto(id);
+                onDelete={async (id: string) => {
+                  await deleteGasto(id);
                   loadData();
                 }}
               />
@@ -886,13 +904,13 @@ function PagamentosContent({ pagamentos, searchTerm, onEdit, onDelete }: any) {
     p.clienteNome.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleMarcarPago = (pag: Pagamento) => {
+  const handleMarcarPago = async (pag: Pagamento) => {
     const pagamentoAtualizado = {
       ...pag,
       status: 'Pago' as any,
       dataPagamento: format(new Date(), 'yyyy-MM-dd')
     };
-    updatePagamento(pag.id, pagamentoAtualizado);
+    await updatePagamento(pag.id, pagamentoAtualizado);
     window.location.reload();
   };
 

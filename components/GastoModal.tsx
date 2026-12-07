@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Modal from './Modal';
 import { Gasto, CategoriaGasto, FormaPagamento } from '@/types';
-import { addGasto, updateGasto } from '@/lib/storage';
+import { addGasto, updateGasto } from '@/lib/storage-wrapper';
 import { format } from 'date-fns';
 
 interface GastoModalProps {
@@ -44,7 +44,7 @@ export default function GastoModal({ isOpen, onClose, onSave, editingGasto }: Ga
     }
   }, [editingGasto, isOpen]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     const novoGasto: Gasto = {
@@ -58,14 +58,19 @@ export default function GastoModal({ isOpen, onClose, onSave, editingGasto }: Ga
       observacoes: formData.observacoes
     };
 
-    if (editingGasto) {
-      updateGasto(editingGasto.id, novoGasto);
-    } else {
-      addGasto(novoGasto);
+    try {
+      if (editingGasto) {
+        await updateGasto(editingGasto.id, novoGasto);
+      } else {
+        await addGasto(novoGasto);
+      }
+      
+      onSave();
+      onClose();
+    } catch (error) {
+      console.error('Erro ao salvar gasto:', error);
+      alert('Erro ao salvar gasto. Tente novamente.');
     }
-    
-    onSave();
-    onClose();
   };
 
   return (

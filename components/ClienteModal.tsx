@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Modal from './Modal';
 import { Cliente, TipoContrato, StatusCliente } from '@/types';
-import { addCliente, updateCliente } from '@/lib/storage';
+import { addCliente, updateCliente } from '@/lib/storage-wrapper';
 
 interface ClienteModalProps {
   isOpen: boolean;
@@ -40,7 +40,7 @@ export default function ClienteModal({ isOpen, onClose, onSave, editingCliente }
     }
   }, [editingCliente, isOpen]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     const novoCliente: Cliente = {
@@ -55,14 +55,19 @@ export default function ClienteModal({ isOpen, onClose, onSave, editingCliente }
       observacoes: formData.observacoes
     };
 
-    if (editingCliente) {
-      updateCliente(editingCliente.id, novoCliente);
-    } else {
-      addCliente(novoCliente);
+    try {
+      if (editingCliente) {
+        await updateCliente(editingCliente.id, novoCliente);
+      } else {
+        await addCliente(novoCliente);
+      }
+      
+      onSave();
+      onClose();
+    } catch (error) {
+      console.error('Erro ao salvar cliente:', error);
+      alert('Erro ao salvar cliente. Tente novamente.');
     }
-    
-    onSave();
-    onClose();
   };
 
   return (

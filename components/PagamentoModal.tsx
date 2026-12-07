@@ -3,7 +3,7 @@
  import { useState, useEffect } from 'react';
 import Modal from './Modal';
 import { Pagamento, TipoContrato, FormaPagamento, StatusPagamento } from '@/types';
-import { addPagamento, updatePagamento, getClientes } from '@/lib/storage';
+import { addPagamento, updatePagamento, getClientes } from '@/lib/storage-wrapper';
 import { format } from 'date-fns';
 
 interface PagamentoModalProps {
@@ -14,7 +14,8 @@ interface PagamentoModalProps {
 }
 
 export default function PagamentoModal({ isOpen, onClose, onSave, editingPagamento }: PagamentoModalProps) {
-  const clientes = getClientes();
+  const [clientes, setClientes] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   
   const [formData, setFormData] = useState<Partial<Pagamento>>({
     clienteId: '',
@@ -28,6 +29,23 @@ export default function PagamentoModal({ isOpen, onClose, onSave, editingPagamen
     status: 'Pendente',
     observacoes: ''
   });
+
+  useEffect(() => {
+    if (isOpen) {
+      loadClientes();
+    }
+  }, [isOpen]);
+
+  async function loadClientes() {
+    try {
+      const data = await getClientes();
+      setClientes(data);
+      setLoading(false);
+    } catch (error) {
+      console.error('Erro ao carregar clientes:', error);
+      setLoading(false);
+    }
+  }
 
   // Atualiza formData quando editingPagamento mudar
   useEffect(() => {
@@ -66,7 +84,7 @@ export default function PagamentoModal({ isOpen, onClose, onSave, editingPagamen
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     // Calcular status automaticamente
@@ -91,14 +109,19 @@ export default function PagamentoModal({ isOpen, onClose, onSave, editingPagamen
       observacoes: formData.observacoes
     };
 
-    if (editingPagamento) {
-      updatePagamento(editingPagamento.id, novoPagamento);
-    } else {
-      addPagamento(novoPagamento);
+    try {
+      if (editingPagamento) {
+        await updatePagamento(editingPagamento.id, novoPagamento);
+      } else {
+        await addPagamento(novoPagamento);
+      }
+      
+      onSave();
+      onClose();
+    } catch (error) {
+      console.error('Erro ao salvar pagamento:', error);
+      alert('Erro ao salvar pagamento. Tente novamente.');
     }
-    
-    onSave();
-    onClose();
   };
 
   return (
