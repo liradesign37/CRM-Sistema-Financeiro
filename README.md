@@ -1,184 +1,185 @@
-# 🚀 CRM Sistema Financeiro
+# 💰 CRM Sistema Financeiro
 
-Sistema completo de gestão financeira e controle de clientes desenvolvido com Next.js 15, React 18, TypeScript e Tailwind CSS.
+Sistema completo de gestão financeira e controle de clientes desenvolvido com Next.js 15, TypeScript e Tailwind CSS.
 
-## ✨ Funcionalidades
+## 🚀 Funcionalidades
 
-### 📊 Dashboard Completo
+### 📊 Dashboard Interativo
 - Visão geral de receitas, gastos e saldo
-- Gráficos interativos (Pizza e Barras)
-- Indicadores de performance
-- Acompanhamento de meta mensal
-- Taxa de inadimplência
+- Gráficos interativos (pizza, barras)
+- **Gráfico de Receita Semanal** - acompanhe ganhos por semana
+- Métricas em tempo real
+- Alertas de pagamentos pendentes e atrasados
 
 ### 👥 Gestão de Clientes
 - Cadastro completo de clientes
-- Tipos de contrato (Semanal, Quinzenal, Mensal, Avulso)
-- Controle de status (Ativo/Inativo)
-- Busca e filtros
-- Dados de contato e vencimento
+- Status: Ativo, Inativo, Inadimplente
+- Tipos de contrato: Semanal, Quinzenal, Mensal, Avulso
+- Busca e filtros avançados
 
 ### 💳 Controle de Pagamentos
-- Registro de recebimentos
-- Status automático (Pago, Pendente, Atrasado)
-- Diferentes formas de pagamento
-- Vínculo com clientes
-- Histórico completo
+- Registro detalhado de pagamentos
+- Status automático: Pago, Pendente, Atrasado
+- Suporte para múltiplas frequências:
+  - Semanal (Semana 1, Semana 2, etc)
+  - Quinzenal
+  - Mensal
+  - Trabalhos avulsos
+- Notas e observações
 
 ### 💸 Gestão de Gastos
-- Categorização de despesas
-- Controle por categoria (Materiais, Aluguel, Salários, Marketing, Outros)
-- Formas de pagamento
-- Status de pagamento
+- Categorias: Aluguel, Salários, Marketing, Outros
+- Rastreamento detalhado
+- Análise de despesas por categoria
 
-### 📅 Agenda Automática
-- Visualização de próximos vencimentos
-- Alertas de vencimentos próximos
-- Cálculo automático de dias restantes
-- Integração com clientes ativos
+### 📅 Agenda Inteligente
+- Visualização mensal de compromissos
+- Eventos automáticos baseados em vencimentos
+- Integração com pagamentos
 
-### 🔔 Central de Alertas
-- Pagamentos atrasados em destaque
-- Avisos de vencimentos nos próximos 7 dias
-- Clientes inativos
-- Notificações visuais
+### 🚨 Alertas Automáticos
+- Pagamentos atrasados com destaque
+- Próximos vencimentos
+- Taxa de inadimplência
+- Resumo financeiro
 
-### 📋 Relatórios Executivos
+### 🎯 Metas e Objetivos
+- Definição de metas mensais
+- Acompanhamento de progresso
+- Visualização de % atingido
+- Metas por categoria
+
+### 📄 Notas Fiscais / Recibos
+- Controle de documentos fiscais
+- Histórico organizado
+- Preparado para expansão
+
+### 💵 Fluxo de Caixa
+- Visão mensal completa
+- Receitas vs Gastos
+- Saldo acumulado
+- Previsões
+
+### 📈 Relatórios Detalhados
 - Resumo financeiro completo
-- Análise de performance vs meta
-- Margem de lucro
-- Pontos de atenção
-- Exportação em PDF (em breve)
+- Desempenho vs Meta
+- Lucro líquido e margem
+- Análises customizadas
 
-### 🎨 Design Moderno
-- Interface responsiva (mobile, tablet, desktop)
-- Modo claro e escuro
-- Animações suaves
-- Ícones modernos (Lucide React)
-- Cores e tipografia profissional
+## 🛠️ Tecnologias
 
-## 🛠️ Tecnologias Utilizadas
+- **Framework:** Next.js 15 (App Router)
+- **Linguagem:** TypeScript
+- **Estilização:** Tailwind CSS
+- **Gráficos:** Recharts
+- **Ícones:** Lucide React
+- **Armazenamento:** LocalStorage (pode migrar para Supabase/Firebase)
 
-- **Next.js 15** - Framework React de última geração
-- **React 18** - Biblioteca UI
-- **TypeScript** - Tipagem estática
-- **Tailwind CSS** - Estilização moderna
-- **Recharts** - Gráficos interativos
-- **date-fns** - Manipulação de datas
-- **Lucide React** - Ícones
-- **LocalStorage** - Persistência de dados
+## 📦 Instalação
 
-## 🚀 Como Rodar
-
-### Pré-requisitos
-- Node.js 18+ instalado
-- npm ou yarn
-
-### Instalação
-
-1. Entre na pasta do projeto:
 ```bash
-cd "CRM-Sistema"
-```
+# Clonar repositório
+git clone https://github.com/liradesign37/CRM-Sistema-Financeiro.git
 
-2. Instale as dependências:
-```bash
+# Entrar na pasta
+cd CRM-Sistema-Financeiro
+
+# Instalar dependências
 npm install
-```
 
-3. Execute o servidor de desenvolvimento:
-```bash
+# Rodar em desenvolvimento
 npm run dev
 ```
 
-4. Abra no navegador:
-```
-http://localhost:3000
-```
+Acesse: `http://localhost:3000`
 
-## 📦 Build para Produção
+## 🚀 Deploy na Vercel
+
+### Opção 1: Deploy Automático via GitHub
+
+1. Acesse [vercel.com](https://vercel.com)
+2. Faça login com sua conta GitHub
+3. Click em "Add New Project"
+4. Selecione o repositório `CRM-Sistema-Financeiro`
+5. Click em "Deploy"
+
+### Opção 2: Deploy via CLI
 
 ```bash
-npm run build
-npm start
-```
-
-## 🌐 Deploy na Vercel
-
-1. Instale a Vercel CLI:
-```bash
+# Instalar Vercel CLI
 npm i -g vercel
-```
 
-2. Faça login:
-```bash
-vercel login
-```
-
-3. Deploy:
-```bash
+# Deploy
 vercel
+
+# Deploy para produção
+vercel --prod
 ```
 
-## 📱 Funcionalidades Futuras (Roadmap)
+## 📱 Responsivo
 
-- [ ] Sistema de login e autenticação
-- [ ] Multi-usuário com permissões
-- [ ] Notificações por email
-- [ ] Integração com WhatsApp Business
-- [ ] Gateway de pagamento (Mercado Pago, PagSeguru)
-- [ ] Exportação de relatórios em PDF
-- [ ] Backup automático na nuvem
-- [ ] App mobile (PWA)
-- [ ] Gráficos de evolução mensal
-- [ ] Funil de vendas
-- [ ] Gestão de comissões
-- [ ] Calendário integrado
-- [ ] API REST para integrações
+Sistema 100% responsivo, funciona perfeitamente em:
+- 💻 Desktop
+- 📱 Mobile
+- 📱 Tablet
 
-## 🎯 Estrutura do Projeto
+## 🌙 Dark Mode
+
+Suporte completo a tema escuro/claro com alternância automática.
+
+## 🎨 Características
+
+✅ Interface moderna e intuitiva  
+✅ Modais funcionais para adicionar/editar  
+✅ Validação de formulários  
+✅ Cálculos automáticos  
+✅ Status automático baseado em datas  
+✅ Gráficos interativos  
+✅ Dados de exemplo pré-carregados  
+✅ 100% em Português (BR)  
+✅ UTF-8 encoding correto  
+
+## 📂 Estrutura do Projeto
 
 ```
 CRM-Sistema/
 ├── app/
-│   ├── globals.css          # Estilos globais
-│   ├── layout.tsx            # Layout principal
-│   └── page.tsx              # Página principal (Dashboard)
-├── components/               # Componentes reutilizáveis (futuro)
+│   ├── page.tsx          # Aplicação principal
+│   ├── layout.tsx        # Layout global
+│   └── globals.css       # Estilos globais
+├── components/
+│   ├── Modal.tsx         # Modal base
+│   ├── ClienteModal.tsx  # Modal de clientes
+│   ├── PagamentoModal.tsx # Modal de pagamentos
+│   └── GastoModal.tsx    # Modal de gastos
 ├── lib/
-│   └── storage.ts            # Gerenciamento de dados (LocalStorage)
+│   └── storage.ts        # Funções LocalStorage
 ├── types/
-│   └── index.ts              # Definições de tipos TypeScript
-├── public/                   # Arquivos estáticos
-├── package.json              # Dependências
-├── tsconfig.json             # Configuração TypeScript
-├── tailwind.config.ts        # Configuração Tailwind
-└── README.md                 # Este arquivo
+│   └── index.ts          # TypeScript interfaces
+└── public/               # Arquivos estáticos
 ```
 
-## 💾 Armazenamento de Dados
+## 🔄 Próximas Melhorias
 
-Atualmente os dados são salvos no **LocalStorage** do navegador. Isso significa:
-- ✅ Não precisa de servidor/banco de dados
-- ✅ Funciona offline
-- ✅ Rápido e simples
-- ⚠️ Dados ficam apenas no navegador atual
+- [ ] Backend com Node.js + PostgreSQL
+- [ ] Autenticação de usuários
+- [ ] Backup automático na nuvem
+- [ ] Exportação PDF/Excel
+- [ ] Notificações por email
+- [ ] API REST completa
+- [ ] Multi-tenancy (vários usuários)
+- [ ] Integração com bancos
+- [ ] App mobile nativo
 
-**Versões futuras** terão integração com banco de dados (Supabase, Firebase ou PostgreSQL).
+## 📝 Licença
 
-## 🤝 Contribuindo
-
-Sugestões e melhorias são bem-vindas! 
-
-## 📄 Licença
-
-Este projeto é de uso livre para fins pessoais e comerciais.
+MIT License - Livre para uso pessoal e comercial
 
 ## 👨‍💻 Autor
 
-Desenvolvido com ❤️ para gestão financeira eficiente.
+**Lira Design**  
+GitHub: [@liradesign37](https://github.com/liradesign37)
 
 ---
 
-**Versão:** 1.0.0  
-**Data:** Janeiro 2025
+⭐ Se este projeto foi útil, deixe uma estrela!
