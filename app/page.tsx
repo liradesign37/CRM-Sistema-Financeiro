@@ -1,0 +1,797 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { 
+  Users, 
+  DollarSign, 
+  TrendingUp, 
+  AlertCircle,
+  PieChart as PieChartIcon,
+  Calendar,
+  FileText,
+  Settings,
+  Menu,
+  X,
+  Plus,
+  Search,
+  Download,
+  Moon,
+  Sun
+} from 'lucide-react';
+import {
+  LineChart,
+  Line,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer
+} from 'recharts';
+import { Cliente, Pagamento, Gasto, DashboardStats } from '@/types';
+import { 
+  getClientes, 
+  getPagamentos, 
+  getGastos, 
+  getMetaMensal,
+  initializeSampleData,
+  addCliente,
+  addPagamento,
+  addGasto,
+  deleteCliente,
+  deletePagamento,
+  deleteGasto
+} from '@/lib/storage';
+import { format, isAfter, isBefore, addDays } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+
+export default function Home() {
+  const [mounted, setMounted] = useState(false);
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [darkMode, setDarkMode] = useState(false);
+  
+  const [clientes, setClientes] = useState<Cliente[]>([]);
+  const [pagamentos, setPagamentos] = useState<Pagamento[]>([]);
+  const [gastos, setGastos] = useState<Gasto[]>([]);
+  const [stats, setStats] = useState<DashboardStats>({
+    totalReceitas: 0,
+    totalGastos: 0,
+    saldo: 0,
+    ticketMedio: 0,
+    clientesAtivos: 0,
+    pagamentosPendentes: 0,
+    pagamentosAtrasados: 0,
+    taxaInadimplencia: 0,
+    metaMensal: 10000,
+    percentualMeta: 0
+  });
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [showClienteModal, setShowClienteModal] = useState(false);
+  const [showPagamentoModal, setShowPagamentoModal] = useState(false);
+  const [showGastoModal, setShowGastoModal] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    initializeSampleData();
+    loadData();
+  }, []);
+
+  useEffect(() => {
+    if (mounted) {
+      calculateStats();
+    }
+  }, [clientes, pagamentos, gastos, mounted]);
+
+  const loadData = () => {
+    setClientes(getClientes());
+    setPagamentos(getPagamentos());
+    setGastos(getGastos());
+  };
+
+  const calculateStats = () => {
+    const totalReceitas = pagamentos
+      .filter(p => p.status === 'Pago')
+      .reduce((sum, p) => sum + p.valor, 0);
+    
+    const totalGastos = gastos
+      .filter(g => g.status === 'Pago')
+      .reduce((sum, g) => sum + g.valor, 0);
+    
+    const saldo = totalReceitas - totalGastos;
+    
+    const pagamentosPagos = pagamentos.filter(p => p.status === 'Pago');
+    const ticketMedio = pagamentosPagos.length > 0 
+      ? totalReceitas / pagamentosPagos.length 
+      : 0;
+    
+    const clientesAtivos = clientes.filter(c => c.status === 'Ativo').length;
+    
+    const pagamentosPendentes = pagamentos.filter(p => p.status === 'Pendente').length;
+    
+    const hoje = new Date();
+    const pagamentosAtrasados = pagamentos.filter(p => {
+      if (p.status === 'Pago') return false;
+      const vencimento = new Date(p.dataVencimento);
+      return isBefore(vencimento, hoje);
+    }).length;
+    
+    const taxaInadimplencia = pagamentos.length > 0 
+      ? (pagamentosAtrasados / pagamentos.length) * 100 
+      : 0;
+    
+    const metaMensal = getMetaMensal();
+    const percentualMeta = metaMensal > 0 ? (totalReceitas / metaMensal) * 100 : 0;
+
+    setStats({
+      totalReceitas,
+      totalGastos,
+      saldo,
+      ticketMedio,
+      clientesAtivos,
+      pagamentosPendentes,
+      pagamentosAtrasados,
+      taxaInadimplencia,
+      metaMensal,
+      percentualMeta
+    });
+  };
+
+  const toggleDarkMode = () => {
+    setDarkMode(!darkMode);
+    document.documentElement.classList.toggle('dark');
+  };
+
+  if (!mounted) {
+    return null;
+  }
+
+  const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
+
+  const receitasPorTipo = [
+    { name: 'Semanal', value: pagamentos.filter(p => p.tipoContrato === 'Semanal' && p.status === 'Pago').reduce((s, p) => s + p.valor, 0) },
+    { name: 'Quinzenal', value: pagamentos.filter(p => p.tipoContrato === 'Quinzenal' && p.status === 'Pago').reduce((s, p) => s + p.valor, 0) },
+    { name: 'Mensal', value: pagamentos.filter(p => p.tipoContrato === 'Mensal' && p.status === 'Pago').reduce((s, p) => s + p.valor, 0) },
+    { name: 'Avulso', value: pagamentos.filter(p => p.tipoContrato === 'Avulso' && p.status === 'Pago').reduce((s, p) => s + p.valor, 0) },
+  ].filter(item => item.value > 0);
+
+  const gastosPorCategoria = [
+    { name: 'Materiais', value: gastos.filter(g => g.categoria === 'Materiais').reduce((s, g) => s + g.valor, 0) },
+    { name: 'Aluguel', value: gastos.filter(g => g.categoria === 'Aluguel').reduce((s, g) => s + g.valor, 0) },
+    { name: 'Salários', value: gastos.filter(g => g.categoria === 'Salários').reduce((s, g) => s + g.valor, 0) },
+    { name: 'Marketing', value: gastos.filter(g => g.categoria === 'Marketing').reduce((s, g) => s + g.valor, 0) },
+    { name: 'Outros', value: gastos.filter(g => g.categoria === 'Outros').reduce((s, g) => s + g.valor, 0) },
+  ].filter(item => item.value > 0);
+
+  const comparisonData = [
+    { name: 'Receitas', valor: stats.totalReceitas },
+    { name: 'Gastos', valor: stats.totalGastos },
+    { name: 'Meta', valor: stats.metaMensal },
+  ];
+
+  return (
+    <div className={`min-h-screen ${darkMode ? 'dark' : ''}`}>
+      <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
+        {/* Sidebar */}
+        <aside className={`${sidebarOpen ? 'w-64' : 'w-20'} bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 transition-all duration-300 flex flex-col`}>
+          <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+            {sidebarOpen && <h1 className="text-xl font-bold text-gray-800 dark:text-white">CRM Sistema</h1>}
+            <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+              {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
+
+          <nav className="flex-1 p-4 space-y-2">
+            {[
+              { id: 'dashboard', label: 'Dashboard', icon: PieChartIcon },
+              { id: 'clientes', label: 'Clientes', icon: Users },
+              { id: 'pagamentos', label: 'Pagamentos', icon: DollarSign },
+              { id: 'gastos', label: 'Gastos', icon: TrendingUp },
+              { id: 'agenda', label: 'Agenda', icon: Calendar },
+              { id: 'alertas', label: 'Alertas', icon: AlertCircle },
+              { id: 'relatorios', label: 'Relatórios', icon: FileText },
+            ].map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`w-full flex items-center ${sidebarOpen ? 'justify-start' : 'justify-center'} gap-3 px-4 py-3 rounded-lg transition-colors ${
+                  activeTab === item.id
+                    ? 'bg-blue-500 text-white'
+                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                }`}
+              >
+                <item.icon size={20} />
+                {sidebarOpen && <span>{item.label}</span>}
+              </button>
+            ))}
+          </nav>
+
+          <div className="p-4 border-t border-gray-200 dark:border-gray-700">
+            <button
+              onClick={toggleDarkMode}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600"
+            >
+              {darkMode ? <Sun size={20} /> : <Moon size={20} />}
+              {sidebarOpen && <span>{darkMode ? 'Modo Claro' : 'Modo Escuro'}</span>}
+            </button>
+          </div>
+        </aside>
+
+        {/* Main Content */}
+        <main className="flex-1 overflow-y-auto">
+          {/* Header */}
+          <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-800 dark:text-white">
+                  {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
+                </h2>
+                <p className="text-gray-600 dark:text-gray-400">
+                  {new Date().toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                </p>
+              </div>
+              
+              <div className="flex items-center gap-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
+                  <input
+                    type="text"
+                    placeholder="Buscar..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                  />
+                </div>
+                
+                {activeTab !== 'dashboard' && activeTab !== 'alertas' && activeTab !== 'relatorios' && activeTab !== 'agenda' && (
+                  <button
+                    onClick={() => {
+                      if (activeTab === 'clientes') setShowClienteModal(true);
+                      if (activeTab === 'pagamentos') setShowPagamentoModal(true);
+                      if (activeTab === 'gastos') setShowGastoModal(true);
+                    }}
+                    className="flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                  >
+                    <Plus size={20} />
+                    Adicionar
+                  </button>
+                )}
+              </div>
+            </div>
+          </header>
+
+          {/* Content */}
+          <div className="p-6">
+            {activeTab === 'dashboard' && (
+              <DashboardContent 
+                stats={stats} 
+                receitasPorTipo={receitasPorTipo}
+                gastosPorCategoria={gastosPorCategoria}
+                comparisonData={comparisonData}
+                COLORS={COLORS}
+                pagamentos={pagamentos}
+              />
+            )}
+            
+            {activeTab === 'clientes' && (
+              <ClientesContent 
+                clientes={clientes} 
+                searchTerm={searchTerm}
+                onDelete={(id) => {
+                  deleteCliente(id);
+                  loadData();
+                }}
+              />
+            )}
+            
+            {activeTab === 'pagamentos' && (
+              <PagamentosContent 
+                pagamentos={pagamentos}
+                searchTerm={searchTerm}
+                onDelete={(id) => {
+                  deletePagamento(id);
+                  loadData();
+                }}
+              />
+            )}
+            
+            {activeTab === 'gastos' && (
+              <GastosContent 
+                gastos={gastos}
+                searchTerm={searchTerm}
+                onDelete={(id) => {
+                  deleteGasto(id);
+                  loadData();
+                }}
+              />
+            )}
+            
+            {activeTab === 'agenda' && <AgendaContent clientes={clientes} />}
+            {activeTab === 'alertas' && <AlertasContent pagamentos={pagamentos} clientes={clientes} />}
+            {activeTab === 'relatorios' && <RelatoriosContent stats={stats} />}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+// Componente Dashboard
+function DashboardContent({ stats, receitasPorTipo, gastosPorCategoria, comparisonData, COLORS, pagamentos }: any) {
+  return (
+    <div className="space-y-6">
+      {/* Cards de Estatísticas */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <StatCard
+          title="Total Receitas"
+          value={`R$ ${stats.totalReceitas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
+          icon={<DollarSign />}
+          color="bg-green-500"
+        />
+        <StatCard
+          title="Total Gastos"
+          value={`R$ ${stats.totalGastos.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
+          icon={<TrendingUp />}
+          color="bg-red-500"
+        />
+        <StatCard
+          title="Saldo"
+          value={`R$ ${stats.saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
+          icon={<DollarSign />}
+          color={stats.saldo >= 0 ? 'bg-blue-500' : 'bg-red-500'}
+        />
+        <StatCard
+          title="Clientes Ativos"
+          value={stats.clientesAtivos}
+          icon={<Users />}
+          color="bg-purple-500"
+        />
+      </div>
+
+      {/* Alertas */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <AlertCard
+          title="Pagamentos Pendentes"
+          value={stats.pagamentosPendentes}
+          color="bg-yellow-500"
+        />
+        <AlertCard
+          title="Pagamentos Atrasados"
+          value={stats.pagamentosAtrasados}
+          color="bg-red-500"
+        />
+        <AlertCard
+          title="Taxa Inadimplência"
+          value={`${stats.taxaInadimplencia.toFixed(1)}%`}
+          color="bg-orange-500"
+        />
+      </div>
+
+      {/* Meta */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <h3 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">Meta Mensal</h3>
+        <div className="space-y-4">
+          <div className="flex justify-between items-center">
+            <span className="text-gray-600 dark:text-gray-400">Meta: R$ {stats.metaMensal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+            <span className="text-gray-600 dark:text-gray-400">Realizado: R$ {stats.totalReceitas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+          </div>
+          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-4">
+            <div
+              className={`h-4 rounded-full ${stats.percentualMeta >= 100 ? 'bg-green-500' : 'bg-blue-500'}`}
+              style={{ width: `${Math.min(stats.percentualMeta, 100)}%` }}
+            ></div>
+          </div>
+          <p className="text-center text-lg font-semibold text-gray-800 dark:text-white">
+            {stats.percentualMeta.toFixed(1)}% da meta atingida
+          </p>
+        </div>
+      </div>
+
+      {/* Gráficos */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Gráfico Pizza - Receitas por Tipo */}
+        {receitasPorTipo.length > 0 && (
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+            <h3 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">Receitas por Tipo de Contrato</h3>
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={receitasPorTipo}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  outerRadius={80}
+                  fill="#8884d8"
+                  dataKey="value"
+                >
+                  {receitasPorTipo.map((entry: any, index: number) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip formatter={(value: any) => `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+
+        {/* Gráfico Barras - Comparação */}
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <h3 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">Comparativo Financeiro</h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={comparisonData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="name" />
+              <YAxis />
+              <Tooltip formatter={(value: any) => `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} />
+              <Bar dataKey="valor" fill="#3b82f6" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Gráfico Pizza - Gastos por Categoria */}
+        {gastosPorCategoria.length > 0 && (
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+            <h3 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">Gastos por Categoria</h3>
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={gastosPorCategoria}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  outerRadius={80}
+                  fill="#8884d8"
+                  dataKey="value"
+                >
+                  {gastosPorCategoria.map((entry: any, index: number) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip formatter={(value: any) => `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+
+        {/* Últimos Pagamentos */}
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <h3 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">Últimos Pagamentos</h3>
+          <div className="space-y-3">
+            {pagamentos.slice(0, 5).map((pag: Pagamento) => (
+              <div key={pag.id} className="flex justify-between items-center border-b border-gray-200 dark:border-gray-700 pb-2">
+                <div>
+                  <p className="font-medium text-gray-800 dark:text-white">{pag.clienteNome}</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">{pag.periodoReferente}</p>
+                </div>
+                <div className="text-right">
+                  <p className="font-semibold text-gray-800 dark:text-white">R$ {pag.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                  <StatusBadge status={pag.status} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Componente de Card de Estatística
+function StatCard({ title, value, icon, color }: any) {
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">{title}</p>
+          <p className="text-2xl font-bold text-gray-800 dark:text-white">{value}</p>
+        </div>
+        <div className={`${color} p-3 rounded-lg text-white`}>
+          {icon}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Componente de Card de Alerta
+function AlertCard({ title, value, color }: any) {
+  return (
+    <div className={`${color} rounded-lg shadow p-6 text-white`}>
+      <p className="text-sm mb-1 opacity-90">{title}</p>
+      <p className="text-3xl font-bold">{value}</p>
+    </div>
+  );
+}
+
+// Badge de Status
+function StatusBadge({ status }: { status: string }) {
+  const colors = {
+    Pago: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
+    Pendente: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
+    Atrasado: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
+  };
+
+  return (
+    <span className={`px-2 py-1 text-xs font-semibold rounded ${colors[status as keyof typeof colors]}`}>
+      {status}
+    </span>
+  );
+}
+
+// Componentes simplificados para outras abas (serão expandidos depois)
+function ClientesContent({ clientes, searchTerm, onDelete }: any) {
+  const filtered = clientes.filter((c: Cliente) =>
+    c.nome.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+      <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+        <thead className="bg-gray-50 dark:bg-gray-700">
+          <tr>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Nome</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Contato</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Tipo</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Valor</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Status</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Ações</th>
+          </tr>
+        </thead>
+        <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+          {filtered.map((cliente: Cliente) => (
+            <tr key={cliente.id}>
+              <td className="px-6 py-4 whitespace-nowrap text-gray-800 dark:text-white">{cliente.nome}</td>
+              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{cliente.contato}</td>
+              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{cliente.tipoContrato}</td>
+              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">R$ {cliente.valorContrato.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
+              <td className="px-6 py-4 whitespace-nowrap"><StatusBadge status={cliente.status} /></td>
+              <td className="px-6 py-4 whitespace-nowrap">
+                <button onClick={() => onDelete(cliente.id)} className="text-red-600 hover:text-red-900">Excluir</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function PagamentosContent({ pagamentos, searchTerm, onDelete }: any) {
+  const filtered = pagamentos.filter((p: Pagamento) =>
+    p.clienteNome.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+      <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+        <thead className="bg-gray-50 dark:bg-gray-700">
+          <tr>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Cliente</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Período</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Valor</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Vencimento</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Status</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Ações</th>
+          </tr>
+        </thead>
+        <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+          {filtered.map((pag: Pagamento) => (
+            <tr key={pag.id}>
+              <td className="px-6 py-4 whitespace-nowrap text-gray-800 dark:text-white">{pag.clienteNome}</td>
+              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{pag.periodoReferente}</td>
+              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">R$ {pag.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
+              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{format(new Date(pag.dataVencimento), 'dd/MM/yyyy')}</td>
+              <td className="px-6 py-4 whitespace-nowrap"><StatusBadge status={pag.status} /></td>
+              <td className="px-6 py-4 whitespace-nowrap">
+                <button onClick={() => onDelete(pag.id)} className="text-red-600 hover:text-red-900">Excluir</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function GastosContent({ gastos, searchTerm, onDelete }: any) {
+  const filtered = gastos.filter((g: Gasto) =>
+    g.descricao.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+      <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+        <thead className="bg-gray-50 dark:bg-gray-700">
+          <tr>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Data</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Categoria</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Descrição</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Valor</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Status</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Ações</th>
+          </tr>
+        </thead>
+        <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+          {filtered.map((gasto: Gasto) => (
+            <tr key={gasto.id}>
+              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{format(new Date(gasto.data), 'dd/MM/yyyy')}</td>
+              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{gasto.categoria}</td>
+              <td className="px-6 py-4 text-gray-800 dark:text-white">{gasto.descricao}</td>
+              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">R$ {gasto.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
+              <td className="px-6 py-4 whitespace-nowrap"><StatusBadge status={gasto.status} /></td>
+              <td className="px-6 py-4 whitespace-nowrap">
+                <button onClick={() => onDelete(gasto.id)} className="text-red-600 hover:text-red-900">Excluir</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function AgendaContent({ clientes }: any) {
+  const clientesAtivos = clientes.filter((c: Cliente) => c.status === 'Ativo');
+  
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <h3 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">Próximos Vencimentos</h3>
+      <div className="space-y-4">
+        {clientesAtivos.map((cliente: Cliente) => {
+          const hoje = new Date();
+          const proximoVencimento = new Date(hoje.getFullYear(), hoje.getMonth(), cliente.diaVencimento);
+          if (proximoVencimento < hoje) {
+            proximoVencimento.setMonth(proximoVencimento.getMonth() + 1);
+          }
+          const diasRestantes = Math.ceil((proximoVencimento.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24));
+          
+          return (
+            <div key={cliente.id} className="flex justify-between items-center border-b border-gray-200 dark:border-gray-700 pb-4">
+              <div>
+                <p className="font-medium text-gray-800 dark:text-white">{cliente.nome}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">{cliente.tipoContrato} - R$ {cliente.valorContrato.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+              </div>
+              <div className="text-right">
+                <p className="font-semibold text-gray-800 dark:text-white">{format(proximoVencimento, 'dd/MM/yyyy')}</p>
+                <p className={`text-sm ${diasRestantes <= 3 ? 'text-red-600 font-semibold' : 'text-gray-600 dark:text-gray-400'}`}>
+                  {diasRestantes === 0 ? 'Vence hoje' : `${diasRestantes} dias`}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function AlertasContent({ pagamentos, clientes }: any) {
+  const hoje = new Date();
+  const atrasados = pagamentos.filter((p: Pagamento) => p.status !== 'Pago' && isBefore(new Date(p.dataVencimento), hoje));
+  const vencem7dias = pagamentos.filter((p: Pagamento) => {
+    if (p.status === 'Pago') return false;
+    const venc = new Date(p.dataVencimento);
+    return isAfter(venc, hoje) && isBefore(venc, addDays(hoje, 8));
+  });
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-6">
+        <h3 className="text-lg font-semibold mb-4 text-red-800 dark:text-red-200">🔴 Pagamentos Atrasados ({atrasados.length})</h3>
+        <div className="space-y-3">
+          {atrasados.map((pag: Pagamento) => (
+            <div key={pag.id} className="flex justify-between items-center bg-white dark:bg-gray-800 p-4 rounded">
+              <div>
+                <p className="font-medium text-gray-800 dark:text-white">{pag.clienteNome}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Vencimento: {format(new Date(pag.dataVencimento), 'dd/MM/yyyy')}</p>
+              </div>
+              <p className="font-semibold text-red-600">R$ {pag.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+            </div>
+          ))}
+          {atrasados.length === 0 && <p className="text-gray-600 dark:text-gray-400">Nenhum pagamento atrasado!</p>}
+        </div>
+      </div>
+
+      <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-6">
+        <h3 className="text-lg font-semibold mb-4 text-yellow-800 dark:text-yellow-200">⚠️ Vencem nos Próximos 7 Dias ({vencem7dias.length})</h3>
+        <div className="space-y-3">
+          {vencem7dias.map((pag: Pagamento) => (
+            <div key={pag.id} className="flex justify-between items-center bg-white dark:bg-gray-800 p-4 rounded">
+              <div>
+                <p className="font-medium text-gray-800 dark:text-white">{pag.clienteNome}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Vencimento: {format(new Date(pag.dataVencimento), 'dd/MM/yyyy')}</p>
+              </div>
+              <p className="font-semibold text-yellow-600">R$ {pag.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+            </div>
+          ))}
+          {vencem7dias.length === 0 && <p className="text-gray-600 dark:text-gray-400">Nenhum pagamento vencendo em breve!</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RelatoriosContent({ stats }: any) {
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <h3 className="text-2xl font-bold mb-6 text-gray-800 dark:text-white">Relatório Executivo</h3>
+      
+      <div className="space-y-6">
+        <div>
+          <h4 className="text-lg font-semibold mb-3 text-gray-800 dark:text-white">📊 Resumo Financeiro</h4>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="border border-gray-200 dark:border-gray-700 rounded p-4">
+              <p className="text-sm text-gray-600 dark:text-gray-400">Total Receitas</p>
+              <p className="text-2xl font-bold text-green-600">R$ {stats.totalReceitas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+            </div>
+            <div className="border border-gray-200 dark:border-gray-700 rounded p-4">
+              <p className="text-sm text-gray-600 dark:text-gray-400">Total Gastos</p>
+              <p className="text-2xl font-bold text-red-600">R$ {stats.totalGastos.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+            </div>
+            <div className="border border-gray-200 dark:border-gray-700 rounded p-4">
+              <p className="text-sm text-gray-600 dark:text-gray-400">Lucro Líquido</p>
+              <p className="text-2xl font-bold text-blue-600">R$ {stats.saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+            </div>
+            <div className="border border-gray-200 dark:border-gray-700 rounded p-4">
+              <p className="text-sm text-gray-600 dark:text-gray-400">Margem de Lucro</p>
+              <p className="text-2xl font-bold text-purple-600">
+                {stats.totalReceitas > 0 ? ((stats.saldo / stats.totalReceitas) * 100).toFixed(1) : 0}%
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h4 className="text-lg font-semibold mb-3 text-gray-800 dark:text-white">🎯 Desempenho vs Meta</h4>
+          <div className="border border-gray-200 dark:border-gray-700 rounded p-4">
+            <div className="flex justify-between mb-2">
+              <span className="text-gray-600 dark:text-gray-400">Meta Mensal:</span>
+              <span className="font-semibold text-gray-800 dark:text-white">R$ {stats.metaMensal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+            </div>
+            <div className="flex justify-between mb-2">
+              <span className="text-gray-600 dark:text-gray-400">Realizado:</span>
+              <span className="font-semibold text-gray-800 dark:text-white">R$ {stats.totalReceitas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-600 dark:text-gray-400">% Atingido:</span>
+              <span className={`font-semibold ${stats.percentualMeta >= 100 ? 'text-green-600' : 'text-orange-600'}`}>
+                {stats.percentualMeta.toFixed(1)}%
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h4 className="text-lg font-semibold mb-3 text-gray-800 dark:text-white">⚠️ Pontos de Atenção</h4>
+          <div className="space-y-2">
+            <div className="flex justify-between border border-gray-200 dark:border-gray-700 rounded p-3">
+              <span className="text-gray-600 dark:text-gray-400">Pagamentos Atrasados:</span>
+              <span className="font-semibold text-red-600">{stats.pagamentosAtrasados}</span>
+            </div>
+            <div className="flex justify-between border border-gray-200 dark:border-gray-700 rounded p-3">
+              <span className="text-gray-600 dark:text-gray-400">Taxa de Inadimplência:</span>
+              <span className="font-semibold text-red-600">{stats.taxaInadimplencia.toFixed(1)}%</span>
+            </div>
+            <div className="flex justify-between border border-gray-200 dark:border-gray-700 rounded p-3">
+              <span className="text-gray-600 dark:text-gray-400">Clientes Ativos:</span>
+              <span className="font-semibold text-green-600">{stats.clientesAtivos}</span>
+            </div>
+          </div>
+        </div>
+
+        <button className="w-full px-4 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center justify-center gap-2">
+          <Download size={20} />
+          Exportar Relatório PDF
+        </button>
+      </div>
+    </div>
+  );
+}
