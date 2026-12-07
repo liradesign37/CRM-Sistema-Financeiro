@@ -460,7 +460,7 @@ export default function Home() {
             
             {activeTab === 'agenda' && <AgendaContent clientes={clientes} />}
             {activeTab === 'alertas' && <AlertasContent pagamentos={pagamentos} clientes={clientes} />}
-            {activeTab === 'fluxo' && <FluxoCaixaContent />}
+            {activeTab === 'fluxo' && <FluxoCaixaContent pagamentos={pagamentos} gastos={gastos} />}
             {activeTab === 'metas' && <MetasContent />}
             {activeTab === 'notas' && <NotasFiscaisContent />}
           </div>
@@ -504,41 +504,129 @@ export default function Home() {
 // Novas abas
 
 
-function FluxoCaixaContent() {
+function FluxoCaixaContent({ pagamentos, gastos }: any) {
+  const hoje = new Date();
+  const anoAtual = hoje.getFullYear();
+  const mesAtual = hoje.getMonth();
+
+  // Calcular fluxo dos últimos 6 meses + próximos 6 meses
+  const meses = [];
+  for (let i = -6; i <= 5; i++) {
+    const data = new Date(anoAtual, mesAtual + i, 1);
+    const mes = data.getMonth();
+    const ano = data.getFullYear();
+    const nomeMes = data.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    
+    // Receitas do mês (pagos)
+    const receitasMes = pagamentos
+      .filter((p: Pagamento) => {
+        if (!p.dataPagamento) return false;
+        const dataPag = new Date(p.dataPagamento);
+        return dataPag.getMonth() === mes && dataPag.getFullYear() === ano;
+      })
+      .reduce((sum: number, p: Pagamento) => sum + p.valor, 0);
+    
+    // Gastos do mês
+    const gastosMes = gastos
+      .filter((g: Gasto) => {
+        const dataGasto = new Date(g.data);
+        return dataGasto.getMonth() === mes && dataGasto.getFullYear() === ano && g.status === 'Pago';
+      })
+      .reduce((sum: number, g: Gasto) => sum + g.valor, 0);
+    
+    // Projeção futura (pagamentos com vencimento no mês)
+    const projecaoReceitas = i > 0 ? pagamentos
+      .filter((p: Pagamento) => {
+        const dataVenc = new Date(p.dataVencimento);
+        return dataVenc.getMonth() === mes && dataVenc.getFullYear() === ano && p.status !== 'Pago';
+      })
+      .reduce((sum: number, p: Pagamento) => sum + p.valor, 0) : 0;
+    
+    meses.push({
+      nome: nomeMes,
+      receitas: receitasMes,
+      gastos: gastosMes,
+      projecao: projecaoReceitas,
+      saldo: receitasMes - gastosMes,
+      isFuturo: i > 0,
+      isAtual: i === 0,
+      acumulado: 0
+    });
+  }
+
+  // Calcular acumulado
+  let acumulado = 0;
+  meses.forEach(m => {
+    acumulado += m.saldo;
+    m.acumulado = acumulado;
+  });
+
   return (
     <div className="space-y-6">
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-        <h3 className="text-2xl font-bold mb-6 text-gray-800 dark:text-white">Fluxo de Caixa Mensal</h3>
+        <h3 className="text-2xl font-bold mb-6 text-gray-800 dark:text-white">Fluxo de Caixa</h3>
         
         <div className="overflow-x-auto">
           <table className="min-w-full">
             <thead>
-              <tr className="border-b border-gray-200 dark:border-gray-700">
-                <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Mês</th>
-                <th className="px-4 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Receitas</th>
-                <th className="px-4 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Gastos</th>
-                <th className="px-4 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Saldo</th>
-                <th className="px-4 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Acumulado</th>
+              <tr className="border-b-2 border-gray-200 dark:border-gray-700">
+                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Mês</th>
+                <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Receitas</th>
+                <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Gastos</th>
+                <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Saldo</th>
+                <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Acumulado</th>
               </tr>
             </thead>
             <tbody>
-              {['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'].map((mes, idx) => (
-                <tr key={mes} className="border-b border-gray-100 dark:border-gray-700">
-                  <td className="px-4 py-3 text-gray-800 dark:text-white">{mes}/2025</td>
-                  <td className="px-4 py-3 text-right text-green-600">R$ 0,00</td>
-                  <td className="px-4 py-3 text-right text-red-600">R$ 0,00</td>
-                  <td className="px-4 py-3 text-right text-blue-600 font-semibold">R$ 0,00</td>
-                  <td className="px-4 py-3 text-right text-purple-600 font-semibold">R$ 0,00</td>
+              {meses.map((mes, idx) => (
+                <tr 
+                  key={idx} 
+                  className={`border-b border-gray-100 dark:border-gray-700 ${
+                    mes.isAtual ? 'bg-blue-50 dark:bg-blue-900/20' : ''
+                  } ${mes.isFuturo ? 'opacity-60' : ''}`}
+                >
+                  <td className="px-4 py-3 text-gray-800 dark:text-white font-medium">
+                    {mes.nome}
+                    {mes.isAtual && <span className="ml-2 text-xs bg-blue-500 text-white px-2 py-1 rounded">Atual</span>}
+                    {mes.isFuturo && <span className="ml-2 text-xs bg-purple-500 text-white px-2 py-1 rounded">Projeção</span>}
+                  </td>
+                  <td className="px-4 py-3 text-right text-green-600 font-semibold">
+                    R$ {(mes.receitas + mes.projecao).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  </td>
+                  <td className="px-4 py-3 text-right text-red-600 font-semibold">
+                    R$ {mes.gastos.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  </td>
+                  <td className={`px-4 py-3 text-right font-bold ${mes.saldo >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    R$ {mes.saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  </td>
+                  <td className={`px-4 py-3 text-right font-bold ${mes.acumulado >= 0 ? 'text-blue-600' : 'text-red-600'}`}>
+                    R$ {mes.acumulado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         
-        <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-          <p className="text-sm text-blue-800 dark:text-blue-200">
-            <strong>Dica:</strong> O fluxo de caixa será preenchido automaticamente conforme você registra pagamentos e gastos com datas específicas.
-          </p>
+        <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+            <div className="text-sm text-green-600 dark:text-green-400 mb-1">Total Receitas</div>
+            <div className="text-2xl font-bold text-green-700 dark:text-green-300">
+              R$ {meses.reduce((sum, m) => sum + m.receitas, 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+            </div>
+          </div>
+          <div className="p-4 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
+            <div className="text-sm text-red-600 dark:text-red-400 mb-1">Total Gastos</div>
+            <div className="text-2xl font-bold text-red-700 dark:text-red-300">
+              R$ {meses.reduce((sum, m) => sum + m.gastos, 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+            </div>
+          </div>
+          <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+            <div className="text-sm text-blue-600 dark:text-blue-400 mb-1">Saldo Final</div>
+            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">
+              R$ {meses[meses.length - 1]?.acumulado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -546,6 +634,16 @@ function FluxoCaixaContent() {
 }
 
 function MetasContent() {
+  const [metaMensal, setMetaMensalState] = useState(getMetaMensal());
+  const [inputMeta, setInputMeta] = useState(metaMensal);
+
+  const handleSalvarMeta = () => {
+    setMetaMensal(inputMeta);
+    setMetaMensalState(inputMeta);
+    alert('Meta atualizada com sucesso!');
+    window.location.reload();
+  };
+
   return (
     <div className="space-y-6">
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
@@ -561,12 +659,16 @@ function MetasContent() {
                 </label>
                 <input
                   type="number"
-                  defaultValue={10000}
+                  value={inputMeta}
+                  onChange={(e) => setInputMeta(parseFloat(e.target.value) || 0)}
                   className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
                   placeholder="10000.00"
                 />
               </div>
-              <button className="w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
+              <button 
+                onClick={handleSalvarMeta}
+                className="w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+              >
                 Atualizar Meta
               </button>
             </div>
@@ -594,7 +696,7 @@ function MetasContent() {
         <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
             <div className="text-sm text-green-600 dark:text-green-400 mb-1">Meta do Mês</div>
-            <div className="text-2xl font-bold text-green-700 dark:text-green-300">R$ 10.000,00</div>
+            <div className="text-2xl font-bold text-green-700 dark:text-green-300">R$ {metaMensal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</div>
           </div>
           <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
             <div className="text-sm text-blue-600 dark:text-blue-400 mb-1">Realizado</div>
@@ -867,35 +969,77 @@ function ClientesContent({ clientes, searchTerm, onEdit, onDelete }: any) {
   );
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
-      <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-        <thead className="bg-gray-50 dark:bg-gray-700">
-          <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Nome</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Contato</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Tipo</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Valor</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Status</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Ações</th>
-          </tr>
-        </thead>
-        <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-          {filtered.map((cliente: Cliente) => (
-            <tr key={cliente.id}>
-              <td className="px-6 py-4 whitespace-nowrap text-gray-800 dark:text-white">{cliente.nome}</td>
-              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{cliente.contato}</td>
-              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{cliente.tipoContrato}</td>
-              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">R$ {cliente.valorContrato.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
-              <td className="px-6 py-4 whitespace-nowrap"><StatusBadge status={cliente.status} /></td>
-              <td className="px-6 py-4 whitespace-nowrap space-x-2">
-                <button onClick={() => onEdit(cliente)} className="text-blue-600 hover:text-blue-900">Editar</button>
-                <button onClick={() => onDelete(cliente.id)} className="text-red-600 hover:text-red-900">Excluir</button>
-              </td>
+    <>
+      {/* Tabela Desktop */}
+      <div className="hidden md:block bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+        <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+          <thead className="bg-gray-50 dark:bg-gray-700">
+            <tr>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Nome</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Contato</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Tipo</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Valor</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Status</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Ações</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+            {filtered.map((cliente: Cliente) => (
+              <tr key={cliente.id}>
+                <td className="px-6 py-4 whitespace-nowrap text-gray-800 dark:text-white">{cliente.nome}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{cliente.contato}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{cliente.tipoContrato}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">R$ {cliente.valorContrato.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
+                <td className="px-6 py-4 whitespace-nowrap"><StatusBadge status={cliente.status} /></td>
+                <td className="px-6 py-4 whitespace-nowrap space-x-2">
+                  <button onClick={() => onEdit(cliente)} className="text-blue-600 hover:text-blue-900">Editar</button>
+                  <button onClick={() => onDelete(cliente.id)} className="text-red-600 hover:text-red-900">Excluir</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Cards Mobile */}
+      <div className="md:hidden space-y-4">
+        {filtered.map((cliente: Cliente) => (
+          <div key={cliente.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+            <div className="flex justify-between items-start mb-3">
+              <div className="flex-1">
+                <h3 className="text-lg font-semibold text-gray-800 dark:text-white">{cliente.nome}</h3>
+                <p className="text-sm text-gray-600 dark:text-gray-400">{cliente.contato}</p>
+              </div>
+              <StatusBadge status={cliente.status} />
+            </div>
+            <div className="grid grid-cols-2 gap-2 mb-3 text-sm">
+              <div>
+                <span className="text-gray-500 dark:text-gray-400">Tipo:</span>
+                <span className="ml-2 text-gray-800 dark:text-white font-medium">{cliente.tipoContrato}</span>
+              </div>
+              <div>
+                <span className="text-gray-500 dark:text-gray-400">Valor:</span>
+                <span className="ml-2 text-gray-800 dark:text-white font-medium">R$ {cliente.valorContrato.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button 
+                onClick={() => onEdit(cliente)} 
+                className="flex-1 px-3 py-2 bg-blue-500 text-white text-sm rounded-lg hover:bg-blue-600"
+              >
+                Editar
+              </button>
+              <button 
+                onClick={() => onDelete(cliente.id)} 
+                className="flex-1 px-3 py-2 bg-red-500 text-white text-sm rounded-lg hover:bg-red-600"
+              >
+                Excluir
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -915,44 +1059,94 @@ function PagamentosContent({ pagamentos, searchTerm, onEdit, onDelete }: any) {
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
-      <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-        <thead className="bg-gray-50 dark:bg-gray-700">
-          <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Cliente</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Período</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Valor</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Vencimento</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Status</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Ações</th>
-          </tr>
-        </thead>
-        <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-          {filtered.map((pag: Pagamento) => (
-            <tr key={pag.id}>
-              <td className="px-6 py-4 whitespace-nowrap text-gray-800 dark:text-white">{pag.clienteNome}</td>
-              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{pag.periodoReferente}</td>
-              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">R$ {pag.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
-              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{format(new Date(pag.dataVencimento), 'dd/MM/yyyy')}</td>
-              <td className="px-6 py-4 whitespace-nowrap"><StatusBadge status={pag.status} /></td>
-              <td className="px-6 py-4 whitespace-nowrap space-x-2">
-                {pag.status !== 'Pago' && (
-                  <button 
-                    onClick={() => handleMarcarPago(pag)} 
-                    className="text-green-600 hover:text-green-900 font-medium"
-                    title="Marcar como pago"
-                  >
-                    ✓ Pagar
-                  </button>
-                )}
-                <button onClick={() => onEdit(pag)} className="text-blue-600 hover:text-blue-900">Editar</button>
-                <button onClick={() => onDelete(pag.id)} className="text-red-600 hover:text-red-900">Excluir</button>
-              </td>
+    <>
+      {/* Tabela Desktop */}
+      <div className="hidden md:block bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+        <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+          <thead className="bg-gray-50 dark:bg-gray-700">
+            <tr>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Cliente</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Período</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Valor</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Vencimento</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Status</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Ações</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+            {filtered.map((pag: Pagamento) => (
+              <tr key={pag.id}>
+                <td className="px-6 py-4 whitespace-nowrap text-gray-800 dark:text-white">{pag.clienteNome}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{pag.periodoReferente}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">R$ {pag.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{format(new Date(pag.dataVencimento), 'dd/MM/yyyy')}</td>
+                <td className="px-6 py-4 whitespace-nowrap"><StatusBadge status={pag.status} /></td>
+                <td className="px-6 py-4 whitespace-nowrap space-x-2">
+                  {pag.status !== 'Pago' && (
+                    <button 
+                      onClick={() => handleMarcarPago(pag)} 
+                      className="text-green-600 hover:text-green-900 font-medium"
+                      title="Marcar como pago"
+                    >
+                      ✓ Pagar
+                    </button>
+                  )}
+                  <button onClick={() => onEdit(pag)} className="text-blue-600 hover:text-blue-900">Editar</button>
+                  <button onClick={() => onDelete(pag.id)} className="text-red-600 hover:text-red-900">Excluir</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Cards Mobile */}
+      <div className="md:hidden space-y-4">
+        {filtered.map((pag: Pagamento) => (
+          <div key={pag.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+            <div className="flex justify-between items-start mb-3">
+              <div className="flex-1">
+                <h3 className="text-lg font-semibold text-gray-800 dark:text-white">{pag.clienteNome}</h3>
+                <p className="text-sm text-gray-600 dark:text-gray-400">{pag.periodoReferente}</p>
+              </div>
+              <StatusBadge status={pag.status} />
+            </div>
+            <div className="grid grid-cols-2 gap-2 mb-3 text-sm">
+              <div>
+                <span className="text-gray-500 dark:text-gray-400">Valor:</span>
+                <span className="ml-2 text-gray-800 dark:text-white font-medium">R$ {pag.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+              </div>
+              <div>
+                <span className="text-gray-500 dark:text-gray-400">Vencimento:</span>
+                <span className="ml-2 text-gray-800 dark:text-white font-medium">{format(new Date(pag.dataVencimento), 'dd/MM/yyyy')}</span>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              {pag.status !== 'Pago' && (
+                <button 
+                  onClick={() => handleMarcarPago(pag)} 
+                  className="flex-1 px-3 py-2 bg-green-500 text-white text-sm rounded-lg hover:bg-green-600"
+                >
+                  ✓ Pagar
+                </button>
+              )}
+              <button 
+                onClick={() => onEdit(pag)} 
+                className="flex-1 px-3 py-2 bg-blue-500 text-white text-sm rounded-lg hover:bg-blue-600"
+              >
+                Editar
+              </button>
+              <button 
+                onClick={() => onDelete(pag.id)} 
+                className="flex-1 px-3 py-2 bg-red-500 text-white text-sm rounded-lg hover:bg-red-600"
+              >
+                Excluir
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -962,35 +1156,77 @@ function GastosContent({ gastos, searchTerm, onEdit, onDelete }: any) {
   );
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
-      <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-        <thead className="bg-gray-50 dark:bg-gray-700">
-          <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Data</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Categoria</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Descrição</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Valor</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Status</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Ações</th>
-          </tr>
-        </thead>
-        <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-          {filtered.map((gasto: Gasto) => (
-            <tr key={gasto.id}>
-              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{format(new Date(gasto.data), 'dd/MM/yyyy')}</td>
-              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{gasto.categoria}</td>
-              <td className="px-6 py-4 text-gray-800 dark:text-white">{gasto.descricao}</td>
-              <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">R$ {gasto.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
-              <td className="px-6 py-4 whitespace-nowrap"><StatusBadge status={gasto.status} /></td>
-              <td className="px-6 py-4 whitespace-nowrap space-x-2">
-                <button onClick={() => onEdit(gasto)} className="text-blue-600 hover:text-blue-900">Editar</button>
-                <button onClick={() => onDelete(gasto.id)} className="text-red-600 hover:text-red-900">Excluir</button>
-              </td>
+    <>
+      {/* Tabela Desktop */}
+      <div className="hidden md:block bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+        <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+          <thead className="bg-gray-50 dark:bg-gray-700">
+            <tr>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Data</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Categoria</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Descrição</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Valor</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Status</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Ações</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+            {filtered.map((gasto: Gasto) => (
+              <tr key={gasto.id}>
+                <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{format(new Date(gasto.data), 'dd/MM/yyyy')}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{gasto.categoria}</td>
+                <td className="px-6 py-4 text-gray-800 dark:text-white">{gasto.descricao}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">R$ {gasto.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
+                <td className="px-6 py-4 whitespace-nowrap"><StatusBadge status={gasto.status} /></td>
+                <td className="px-6 py-4 whitespace-nowrap space-x-2">
+                  <button onClick={() => onEdit(gasto)} className="text-blue-600 hover:text-blue-900">Editar</button>
+                  <button onClick={() => onDelete(gasto.id)} className="text-red-600 hover:text-red-900">Excluir</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Cards Mobile */}
+      <div className="md:hidden space-y-4">
+        {filtered.map((gasto: Gasto) => (
+          <div key={gasto.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+            <div className="flex justify-between items-start mb-3">
+              <div className="flex-1">
+                <h3 className="text-lg font-semibold text-gray-800 dark:text-white">{gasto.descricao}</h3>
+                <p className="text-sm text-gray-600 dark:text-gray-400">{gasto.categoria}</p>
+              </div>
+              <StatusBadge status={gasto.status} />
+            </div>
+            <div className="grid grid-cols-2 gap-2 mb-3 text-sm">
+              <div>
+                <span className="text-gray-500 dark:text-gray-400">Data:</span>
+                <span className="ml-2 text-gray-800 dark:text-white font-medium">{format(new Date(gasto.data), 'dd/MM/yyyy')}</span>
+              </div>
+              <div>
+                <span className="text-gray-500 dark:text-gray-400">Valor:</span>
+                <span className="ml-2 text-gray-800 dark:text-white font-medium">R$ {gasto.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button 
+                onClick={() => onEdit(gasto)} 
+                className="flex-1 px-3 py-2 bg-blue-500 text-white text-sm rounded-lg hover:bg-blue-600"
+              >
+                Editar
+              </button>
+              <button 
+                onClick={() => onDelete(gasto.id)} 
+                className="flex-1 px-3 py-2 bg-red-500 text-white text-sm rounded-lg hover:bg-red-600"
+              >
+                Excluir
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
 
