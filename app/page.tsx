@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState } from 'react';
 import { 
@@ -999,7 +999,7 @@ function AlertasContent({ pagamentos, clientes }: any) {
       </div>
 
       <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-6">
-        <h3 className="text-lg font-semibold mb-4 text-yellow-800 dark:text-yellow-200">âš ï¸ Vencem nos Próximos 7 Dias ({vencem7dias.length})</h3>
+        <h3 className="text-lg font-semibold mb-4 text-yellow-800 dark:text-yellow-200">⚠️ Vencem nos Próximos 7 Dias ({vencem7dias.length})</h3>
         <div className="space-y-3">
           {vencem7dias.map((pag: Pagamento) => (
             <div key={pag.id} className="flex justify-between items-center bg-white dark:bg-gray-800 p-4 rounded">
@@ -1068,7 +1068,7 @@ function RelatoriosContent({ stats }: any) {
         </div>
 
         <div>
-          <h4 className="text-lg font-semibold mb-3 text-gray-800 dark:text-white">âš ï¸ Pontos de Atenção</h4>
+          <h4 className="text-lg font-semibold mb-3 text-gray-800 dark:text-white">⚠️ Pontos de Atenção</h4>
           <div className="space-y-2">
             <div className="flex justify-between border border-gray-200 dark:border-gray-700 rounded p-3">
               <span className="text-gray-600 dark:text-gray-400">Pagamentos Atrasados:</span>
