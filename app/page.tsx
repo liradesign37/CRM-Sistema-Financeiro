@@ -51,7 +51,9 @@ import {
   addGasto,
   deleteCliente,
   deletePagamento,
-  deleteGasto
+  deleteGasto,
+  updatePagamento,
+  updateGasto
 } from '@/lib/storage';
 import { format, isAfter, isBefore, addDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -157,6 +159,47 @@ export default function Home() {
     document.documentElement.classList.toggle('dark');
   };
 
+  const handleExportData = () => {
+    const data = {
+      clientes: getClientes(),
+      pagamentos: getPagamentos(),
+      gastos: getGastos(),
+      metaMensal: getMetaMensal(),
+      dataExportacao: new Date().toISOString()
+    };
+    
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `crm-backup-${format(new Date(), 'yyyy-MM-dd-HHmm')}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportData = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target?.result as string);
+        
+        if (data.clientes) localStorage.setItem('clientes', JSON.stringify(data.clientes));
+        if (data.pagamentos) localStorage.setItem('pagamentos', JSON.stringify(data.pagamentos));
+        if (data.gastos) localStorage.setItem('gastos', JSON.stringify(data.gastos));
+        if (data.metaMensal) localStorage.setItem('metaMensal', data.metaMensal.toString());
+        
+        alert('Dados importados com sucesso! A página será recarregada.');
+        window.location.reload();
+      } catch (error) {
+        alert('Erro ao importar dados. Verifique se o arquivo está correto.');
+      }
+    };
+    reader.readAsText(file);
+  };
+
   if (!mounted) {
     return null;
   }
@@ -260,6 +303,27 @@ export default function Home() {
                     className="pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
                   />
                 </div>
+
+                {/* Botões de Backup */}
+                <button
+                  onClick={handleExportData}
+                  className="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+                  title="Exportar dados (backup)"
+                >
+                  <Download size={20} />
+                  <span className="hidden md:inline">Exportar</span>
+                </button>
+                
+                <label className="flex items-center gap-2 px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition-colors cursor-pointer">
+                  <input
+                    type="file"
+                    accept=".json"
+                    onChange={handleImportData}
+                    className="hidden"
+                  />
+                  <Download size={20} className="rotate-180" />
+                  <span className="hidden md:inline">Importar</span>
+                </label>
                 
                 {activeTab !== 'dashboard' && activeTab !== 'alertas' && activeTab !== 'relatorios' && activeTab !== 'agenda' && activeTab !== 'fluxo' && activeTab !== 'metas' && activeTab !== 'notas' && (
                   <button
@@ -782,6 +846,16 @@ function PagamentosContent({ pagamentos, searchTerm, onEdit, onDelete }: any) {
     p.clienteNome.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const handleMarcarPago = (pag: Pagamento) => {
+    const pagamentoAtualizado = {
+      ...pag,
+      status: 'Pago' as any,
+      dataPagamento: format(new Date(), 'yyyy-MM-dd')
+    };
+    updatePagamento(pag.id, pagamentoAtualizado);
+    window.location.reload();
+  };
+
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
       <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
@@ -804,6 +878,15 @@ function PagamentosContent({ pagamentos, searchTerm, onEdit, onDelete }: any) {
               <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{format(new Date(pag.dataVencimento), 'dd/MM/yyyy')}</td>
               <td className="px-6 py-4 whitespace-nowrap"><StatusBadge status={pag.status} /></td>
               <td className="px-6 py-4 whitespace-nowrap space-x-2">
+                {pag.status !== 'Pago' && (
+                  <button 
+                    onClick={() => handleMarcarPago(pag)} 
+                    className="text-green-600 hover:text-green-900 font-medium"
+                    title="Marcar como pago"
+                  >
+                    ✓ Pagar
+                  </button>
+                )}
                 <button onClick={() => onEdit(pag)} className="text-blue-600 hover:text-blue-900">Editar</button>
                 <button onClick={() => onDelete(pag.id)} className="text-red-600 hover:text-red-900">Excluir</button>
               </td>
