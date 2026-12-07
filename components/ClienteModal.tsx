@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Modal from './Modal';
 import { Cliente, TipoContrato, StatusCliente } from '@/types';
 import { addCliente, updateCliente } from '@/lib/storage';
@@ -9,39 +9,54 @@ interface ClienteModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: () => void;
-  cliente?: Cliente;
+  editingCliente?: Cliente | null;
 }
 
-export default function ClienteModal({ isOpen, onClose, onSave, cliente }: ClienteModalProps) {
-  const [formData, setFormData] = useState<Partial<Cliente>>(
-    cliente || {
-      nome: '',
-      contato: '',
-      tipoContrato: 'Mensal',
-      valorContrato: 0,
-      diaVencimento: 1,
-      status: 'Ativo',
-      observacoes: ''
+export default function ClienteModal({ isOpen, onClose, onSave, editingCliente }: ClienteModalProps) {
+  const [formData, setFormData] = useState<Partial<Cliente>>({
+    nome: '',
+    contato: '',
+    tipoContrato: 'Mensal',
+    valorContrato: 0,
+    diaVencimento: 1,
+    status: 'Ativo',
+    observacoes: ''
+  });
+
+  // Atualiza formData quando editingCliente mudar
+  useEffect(() => {
+    if (editingCliente) {
+      setFormData(editingCliente);
+    } else {
+      setFormData({
+        nome: '',
+        contato: '',
+        tipoContrato: 'Mensal',
+        valorContrato: 0,
+        diaVencimento: 1,
+        status: 'Ativo',
+        observacoes: ''
+      });
     }
-  );
+  }, [editingCliente, isOpen]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
     const novoCliente: Cliente = {
-      id: cliente?.id || Date.now().toString(),
+      id: editingCliente?.id || Date.now().toString(),
       nome: formData.nome!,
       contato: formData.contato!,
       tipoContrato: formData.tipoContrato as TipoContrato,
       valorContrato: Number(formData.valorContrato),
       diaVencimento: Number(formData.diaVencimento),
-      dataCadastro: cliente?.dataCadastro || new Date().toISOString(),
+      dataCadastro: editingCliente?.dataCadastro || new Date().toISOString(),
       status: formData.status as StatusCliente,
       observacoes: formData.observacoes
     };
 
-    if (cliente) {
-      updateCliente(cliente.id, novoCliente);
+    if (editingCliente) {
+      updateCliente(editingCliente.id, novoCliente);
     } else {
       addCliente(novoCliente);
     }
@@ -51,7 +66,7 @@ export default function ClienteModal({ isOpen, onClose, onSave, cliente }: Clien
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={cliente ? 'Editar Cliente' : 'Novo Cliente'}>
+    <Modal isOpen={isOpen} onClose={onClose} title={editingCliente ? 'Editar Cliente' : 'Novo Cliente'}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -195,7 +210,7 @@ export default function ClienteModal({ isOpen, onClose, onSave, cliente }: Clien
             type="submit"
             className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
           >
-            {cliente ? 'Atualizar' : 'Salvar'}
+            {editingCliente ? 'Atualizar' : 'Salvar'}
           </button>
         </div>
       </form>

@@ -82,6 +82,7 @@ export default function Home() {
   const [showClienteModal, setShowClienteModal] = useState(false);
   const [showPagamentoModal, setShowPagamentoModal] = useState(false);
   const [showGastoModal, setShowGastoModal] = useState(false);
+  const [editingCliente, setEditingCliente] = useState<Cliente | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -292,6 +293,10 @@ export default function Home() {
               <ClientesContent 
                 clientes={clientes} 
                 searchTerm={searchTerm}
+                onEdit={(cliente: Cliente) => {
+                  setEditingCliente(cliente);
+                  setShowClienteModal(true);
+                }}
                 onDelete={(id: string) => {
                   deleteCliente(id);
                   loadData();
@@ -332,8 +337,12 @@ export default function Home() {
         {/* Modais */}
         <ClienteModal 
           isOpen={showClienteModal}
-          onClose={() => setShowClienteModal(false)}
+          onClose={() => {
+            setShowClienteModal(false);
+            setEditingCliente(null);
+          }}
           onSave={loadData}
+          editingCliente={editingCliente}
         />
         
         <PagamentoModal
@@ -712,7 +721,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 // Componentes simplificados para outras abas (serão expandidos depois)
-function ClientesContent({ clientes, searchTerm, onDelete }: any) {
+function ClientesContent({ clientes, searchTerm, onEdit, onDelete }: any) {
   const filtered = clientes.filter((c: Cliente) =>
     c.nome.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -738,7 +747,8 @@ function ClientesContent({ clientes, searchTerm, onDelete }: any) {
               <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{cliente.tipoContrato}</td>
               <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">R$ {cliente.valorContrato.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
               <td className="px-6 py-4 whitespace-nowrap"><StatusBadge status={cliente.status} /></td>
-              <td className="px-6 py-4 whitespace-nowrap">
+              <td className="px-6 py-4 whitespace-nowrap space-x-2">
+                <button onClick={() => onEdit(cliente)} className="text-blue-600 hover:text-blue-900">Editar</button>
                 <button onClick={() => onDelete(cliente.id)} className="text-red-600 hover:text-red-900">Excluir</button>
               </td>
             </tr>
