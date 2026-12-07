@@ -103,6 +103,14 @@ export default function Home() {
     }
     
     setCurrentUser(JSON.parse(userJson));
+    
+    // Restaurar preferência de modo escuro
+    const savedDarkMode = localStorage.getItem('darkMode');
+    if (savedDarkMode === 'true') {
+      setDarkMode(true);
+      document.documentElement.classList.add('dark');
+    }
+    
     initializeSampleData();
     loadData();
   }, [router]);
@@ -173,8 +181,10 @@ export default function Home() {
   };
 
   const toggleDarkMode = () => {
-    setDarkMode(!darkMode);
+    const newDarkMode = !darkMode;
+    setDarkMode(newDarkMode);
     document.documentElement.classList.toggle('dark');
+    localStorage.setItem('darkMode', newDarkMode.toString());
   };
 
   const handleExportData = () => {
