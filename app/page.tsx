@@ -292,7 +292,7 @@ export default function Home() {
               <ClientesContent 
                 clientes={clientes} 
                 searchTerm={searchTerm}
-                onDelete={(id) => {
+                onDelete={(id: string) => {
                   deleteCliente(id);
                   loadData();
                 }}
@@ -303,7 +303,7 @@ export default function Home() {
               <PagamentosContent 
                 pagamentos={pagamentos}
                 searchTerm={searchTerm}
-                onDelete={(id) => {
+                onDelete={(id: string) => {
                   deletePagamento(id);
                   loadData();
                 }}
@@ -314,7 +314,7 @@ export default function Home() {
               <GastosContent 
                 gastos={gastos}
                 searchTerm={searchTerm}
-                onDelete={(id) => {
+                onDelete={(id: string) => {
                   deleteGasto(id);
                   loadData();
                 }}
