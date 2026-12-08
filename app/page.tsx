@@ -201,6 +201,18 @@ export default function Home() {
         getGastos()
       ]);
       
+      console.log('📦 Dados carregados do banco:', {
+        clientes: clientesData.length,
+        pagamentos: pagamentosData.length,
+        gastos: gastosData.length
+      });
+      console.log('💳 Pagamentos do banco:', pagamentosData.map(p => ({
+        nome: p.clienteNome,
+        dataPagamento: p.dataPagamento,
+        dataVencimento: p.dataVencimento,
+        status: p.status
+      })));
+      
       setClientes(clientesData);
       setPagamentos(pagamentosData);
       setGastos(gastosData);
@@ -215,9 +227,22 @@ export default function Home() {
     
     // Filtrar pagamentos e gastos por período
     const pagamentosFiltrados = pagamentos.filter(p => {
-      if (!p.dataPagamento) return false;
+      if (!p.dataPagamento) {
+        console.log('⚠️ Pagamento sem dataPagamento:', p.clienteNome);
+        return false;
+      }
       const dataPag = new Date(p.dataPagamento);
-      return dataPag >= dateRange.inicio && dataPag <= dateRange.fim;
+      const dentroDoRange = dataPag >= dateRange.inicio && dataPag <= dateRange.fim;
+      
+      console.log(`${dentroDoRange ? '✅' : '❌'} ${p.clienteNome}:`, {
+        dataPagamento: p.dataPagamento,
+        dataPagConverted: dataPag,
+        rangeInicio: dateRange.inicio,
+        rangeFim: dateRange.fim,
+        dentroDoRange
+      });
+      
+      return dentroDoRange;
     });
     
     console.log('✅ Pagamentos filtrados:', pagamentosFiltrados.length, pagamentosFiltrados.map(p => ({ nome: p.clienteNome, data: p.dataPagamento })));
