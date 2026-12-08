@@ -187,6 +187,57 @@ export async function deleteGastoSupabase(id: string) {
 }
 
 // ============================================
+// CONFIGURAÇÕES
+// ============================================
+
+export async function getConfiguracaoSupabase(userId: string) {
+  const { data, error } = await supabase
+    .from('configuracoes')
+    .select('*')
+    .eq('user_id', userId)
+    .single();
+  
+  if (error) {
+    console.error('Erro ao buscar configuração:', error);
+    return null;
+  }
+  
+  return data;
+}
+
+export async function updateMetaMensalSupabase(userId: string, metaMensal: number) {
+  // Primeiro tentar atualizar
+  const { data: existing } = await supabase
+    .from('configuracoes')
+    .select('id')
+    .eq('user_id', userId)
+    .single();
+
+  if (existing) {
+    // Atualizar existente
+    const { error } = await supabase
+      .from('configuracoes')
+      .update({ meta_mensal: metaMensal, updated_at: new Date().toISOString() })
+      .eq('user_id', userId);
+    
+    if (error) {
+      console.error('Erro ao atualizar meta:', error);
+      throw error;
+    }
+  } else {
+    // Criar nova
+    const { error } = await supabase
+      .from('configuracoes')
+      .insert([{ user_id: userId, meta_mensal: metaMensal }]);
+    
+    if (error) {
+      console.error('Erro ao criar configuração:', error);
+      throw error;
+    }
+  }
+}
+
+// ============================================
 // AUTENTICAÇÃO
 // ============================================
 

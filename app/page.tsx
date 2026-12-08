@@ -146,6 +146,7 @@ export default function Home() {
   const dateRange = getDateRange();
   
   const [darkMode, setDarkMode] = useState(false);
+  const [metaMensalState, setMetaMensalState] = useState(10000); // Estado para meta
   
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [pagamentos, setPagamentos] = useState<Pagamento[]>([]);
@@ -217,20 +218,22 @@ export default function Home() {
     if (mounted) {
       calculateStats();
     }
-  }, [clientes, pagamentos, gastos, mounted, periodFilter, customStartDate, customEndDate]);
+  }, [clientes, pagamentos, gastos, mounted, periodFilter, customStartDate, customEndDate, metaMensalState]);
 
   const loadData = async () => {
     try {
-      const [clientesData, pagamentosData, gastosData] = await Promise.all([
+      const [clientesData, pagamentosData, gastosData, metaMensal] = await Promise.all([
         getClientes(),
         getPagamentos(),
-        getGastos()
+        getGastos(),
+        getMetaMensal()
       ]);
       
       console.log('📦 Dados carregados do banco:', {
         clientes: clientesData.length,
         pagamentos: pagamentosData.length,
-        gastos: gastosData.length
+        gastos: gastosData.length,
+        metaMensal
       });
       console.log('💳 Pagamentos do banco:', pagamentosData.map(p => ({
         nome: p.clienteNome,
@@ -242,6 +245,7 @@ export default function Home() {
       setClientes(clientesData);
       setPagamentos(pagamentosData);
       setGastos(gastosData);
+      setMetaMensalState(metaMensal);
     } catch (error) {
       console.error('Erro ao carregar dados:', error);
     }
@@ -307,8 +311,7 @@ export default function Home() {
       ? (pagamentosAtrasados / pagamentos.length) * 100 
       : 0;
     
-    const metaMensal = getMetaMensal();
-    const percentualMeta = metaMensal > 0 ? (totalReceitas / metaMensal) * 100 : 0;
+    const percentualMeta = metaMensalState > 0 ? (totalReceitas / metaMensalState) * 100 : 0;
 
     setStats({
       totalReceitas,
@@ -319,7 +322,7 @@ export default function Home() {
       pagamentosPendentes,
       pagamentosAtrasados,
       taxaInadimplencia,
-      metaMensal,
+      metaMensal: metaMensalState,
       percentualMeta
     });
   };
@@ -347,7 +350,7 @@ export default function Home() {
       clientes: clientesData,
       pagamentos: pagamentosData,
       gastos: gastosData,
-      metaMensal: getMetaMensal(),
+      metaMensal: metaMensalState,
       dataExportacao: new Date().toISOString()
     };
     
@@ -985,14 +988,29 @@ function FluxoCaixaContent({ pagamentos, gastos }: any) {
 }
 
 function MetasContent({ pagamentos, clientes }: any) {
-  const [metaMensal, setMetaMensalState] = useState(getMetaMensal());
-  const [inputMeta, setInputMeta] = useState(metaMensal);
+  const [metaMensal, setMetaMensalState] = useState(10000);
+  const [inputMeta, setInputMeta] = useState(10000);
+  const [loading, setLoading] = useState(true);
 
-  const handleSalvarMeta = () => {
-    setMetaMensal(inputMeta);
-    setMetaMensalState(inputMeta);
-    alert('Meta atualizada com sucesso!');
-    window.location.reload();
+  // Carregar meta do Supabase
+  useEffect(() => {
+    async function loadMeta() {
+      const meta = await getMetaMensal();
+      setMetaMensalState(meta);
+      setInputMeta(meta);
+      setLoading(false);
+    }
+    loadMeta();
+  }, []);
+
+  const handleSalvarMeta = async () => {
+    try {
+      await setMetaMensal(inputMeta);
+      setMetaMensalState(inputMeta);
+      alert('Meta atualizada com sucesso!');
+    } catch (error) {
+      alert('Erro ao atualizar meta. Tente novamente.');
+    }
   };
 
   // Calcular receitas do mês atual

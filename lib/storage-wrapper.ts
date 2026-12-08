@@ -13,6 +13,8 @@ import {
   addGastoSupabase,
   updateGastoSupabase,
   deleteGastoSupabase,
+  getConfiguracaoSupabase,
+  updateMetaMensalSupabase,
 } from './supabase-storage';
 
 const isBrowser = typeof window !== 'undefined';
@@ -236,15 +238,29 @@ export async function deleteGasto(id: string): Promise<void> {
 // META MENSAL
 // ============================================
 
-export function getMetaMensal(): number {
-  if (!isBrowser) return 10000;
-  const meta = localStorage.getItem('crm_meta_mensal');
-  return meta ? parseFloat(meta) : 10000;
+export async function getMetaMensal(): Promise<number> {
+  const userId = getCurrentUserId();
+  if (!userId) return 10000;
+  
+  try {
+    const config = await getConfiguracaoSupabase(userId);
+    return config?.meta_mensal || 10000;
+  } catch (error) {
+    console.error('Erro ao buscar meta mensal:', error);
+    return 10000;
+  }
 }
 
-export function setMetaMensal(valor: number): void {
-  if (!isBrowser) return;
-  localStorage.setItem('crm_meta_mensal', valor.toString());
+export async function setMetaMensal(valor: number): Promise<void> {
+  const userId = getCurrentUserId();
+  if (!userId) return;
+  
+  try {
+    await updateMetaMensalSupabase(userId, valor);
+  } catch (error) {
+    console.error('Erro ao salvar meta mensal:', error);
+    throw error;
+  }
 }
 
 // ============================================
