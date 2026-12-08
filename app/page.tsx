@@ -640,9 +640,9 @@ export default function Home() {
               {/* Mobile Menu Button */}
               <button 
                 onClick={() => setSidebarOpen(true)}
-                className="md:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-800 dark:text-white"
+                className="md:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-800 dark:text-white bg-gray-100 dark:bg-gray-700"
               >
-                <Menu size={24} />
+                <Menu size={24} className="text-gray-800 dark:text-white" />
               </button>
 
               <div className="flex-1 min-w-0">
@@ -822,6 +822,12 @@ function FluxoCaixaContent({ pagamentos, gastos }: any) {
   const anoAtual = hoje.getFullYear();
   const mesAtual = hoje.getMonth();
 
+  // Função para converter data sem timezone
+  const parseLocalDate = (dateString: string): Date => {
+    const [year, month, day] = dateString.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  };
+
   // Calcular fluxo dos últimos 6 meses + próximos 6 meses
   const meses = [];
   for (let i = -6; i <= 5; i++) {
@@ -834,7 +840,7 @@ function FluxoCaixaContent({ pagamentos, gastos }: any) {
     const receitasMes = pagamentos
       .filter((p: Pagamento) => {
         if (!p.dataPagamento) return false;
-        const dataPag = new Date(p.dataPagamento);
+        const dataPag = parseLocalDate(p.dataPagamento);
         return dataPag.getMonth() === mes && dataPag.getFullYear() === ano;
       })
       .reduce((sum: number, p: Pagamento) => sum + p.valor, 0);
@@ -842,7 +848,7 @@ function FluxoCaixaContent({ pagamentos, gastos }: any) {
     // Gastos do mês
     const gastosMes = gastos
       .filter((g: Gasto) => {
-        const dataGasto = new Date(g.data);
+        const dataGasto = parseLocalDate(g.data);
         return dataGasto.getMonth() === mes && dataGasto.getFullYear() === ano && g.status === 'Pago';
       })
       .reduce((sum: number, g: Gasto) => sum + g.valor, 0);
@@ -850,7 +856,7 @@ function FluxoCaixaContent({ pagamentos, gastos }: any) {
     // Projeção futura (pagamentos com vencimento no mês)
     const projecaoReceitas = i > 0 ? pagamentos
       .filter((p: Pagamento) => {
-        const dataVenc = new Date(p.dataVencimento);
+        const dataVenc = parseLocalDate(p.dataVencimento);
         return dataVenc.getMonth() === mes && dataVenc.getFullYear() === ano && p.status !== 'Pago';
       })
       .reduce((sum: number, p: Pagamento) => sum + p.valor, 0) : 0;
@@ -1232,7 +1238,7 @@ function DashboardContent({ stats, receitasPorTipo, gastosPorCategoria, comparis
                   cx="50%"
                   cy="50%"
                   labelLine={false}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
                   outerRadius={80}
                   fill="#8884d8"
                   dataKey="value"
@@ -1242,6 +1248,7 @@ function DashboardContent({ stats, receitasPorTipo, gastosPorCategoria, comparis
                   ))}
                 </Pie>
                 <Tooltip formatter={(value: any) => `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} />
+                <Legend />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -1304,7 +1311,7 @@ function DashboardContent({ stats, receitasPorTipo, gastosPorCategoria, comparis
                   cx="50%"
                   cy="50%"
                   labelLine={false}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
                   outerRadius={80}
                   fill="#8884d8"
                   dataKey="value"
@@ -1314,6 +1321,7 @@ function DashboardContent({ stats, receitasPorTipo, gastosPorCategoria, comparis
                   ))}
                 </Pie>
                 <Tooltip formatter={(value: any) => `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} />
+                <Legend />
               </PieChart>
             </ResponsiveContainer>
           </div>
