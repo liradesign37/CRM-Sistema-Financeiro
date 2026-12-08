@@ -1161,7 +1161,7 @@ function PagamentosContent({ pagamentos, searchTerm, onEdit, onDelete }: any) {
     const pagamentoAtualizado = {
       ...pag,
       status: 'Pago' as any,
-      dataPagamento: format(new Date(), 'yyyy-MM-dd')
+      dataPagamento: pag.dataVencimento // Usa a data de vencimento ao invés de hoje
     };
     await updatePagamento(pag.id, pagamentoAtualizado);
     window.location.reload();
