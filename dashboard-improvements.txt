@@ -1,0 +1,29 @@
+MELHORIAS DO DASHBOARD - IMPLEMENTAÇÃO
+
+1. FILTRO DE PERÍODO
+   - Adicionar estado: periodFilter, customStartDate, customEndDate
+   - Função getDateRange() para calcular início e fim
+   - Componente PeriodFilter com select
+   - Filtrar pagamentos e gastos antes de calcular stats
+
+2. GRÁFICO SEMANAL CORRIGIDO
+   - Dividir mês em 4 semanas (Dias 1-7, 8-14, 15-21, 22-31)
+   - Somar TODOS os pagamentos recebidos em cada semana
+   - Gráfico de barras com 4 colunas
+
+3. GRÁFICO COMPARATIVO POR TIPO
+   - 4 semanas no eixo X
+   - 4 tipos de contrato (Semanal, Quinzenal, Mensal, Avulso) em barras agrupadas
+   - Usar BarChart com múltiplos Bar components
+
+4. MELHORAR LEGENDAS
+   - Adicionar valores absolutos nas legendas dos gráficos pizza
+   - Formato: "Semanal: R$ 2.400 (30%)"
+
+ORDEM DE IMPLEMENTAÇÃO:
+1. Função getDateRange
+2. Filtro de dados por período
+3. Componente PeriodFilter
+4. Gráfico semanal corrigido
+5. Gráfico comparativo
+6. Melhorar legendas

@@ -68,6 +68,9 @@ export default function Home() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [periodFilter, setPeriodFilter] = useState('este-mes'); // Filtro de período
+  const [customStartDate, setCustomStartDate] = useState('');
+  const [customEndDate, setCustomEndDate] = useState('');
   
   // Detectar se é desktop e abrir sidebar automaticamente
   useEffect(() => {
@@ -83,6 +86,54 @@ export default function Home() {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+  
+  // Função para calcular range de datas baseado no filtro
+  const getDateRange = () => {
+    const hoje = new Date();
+    const ano = hoje.getFullYear();
+    const mes = hoje.getMonth();
+    
+    switch (periodFilter) {
+      case 'este-mes':
+        return {
+          inicio: new Date(ano, mes, 1),
+          fim: new Date(ano, mes + 1, 0, 23, 59, 59)
+        };
+      case 'mes-passado':
+        return {
+          inicio: new Date(ano, mes - 1, 1),
+          fim: new Date(ano, mes, 0, 23, 59, 59)
+        };
+      case '3-meses':
+        return {
+          inicio: new Date(ano, mes - 2, 1),
+          fim: new Date(ano, mes + 1, 0, 23, 59, 59)
+        };
+      case '6-meses':
+        return {
+          inicio: new Date(ano, mes - 5, 1),
+          fim: new Date(ano, mes + 1, 0, 23, 59, 59)
+        };
+      case 'ano-atual':
+        return {
+          inicio: new Date(ano, 0, 1),
+          fim: new Date(ano, 11, 31, 23, 59, 59)
+        };
+      case 'personalizado':
+        return {
+          inicio: customStartDate ? new Date(customStartDate) : new Date(ano, 0, 1),
+          fim: customEndDate ? new Date(customEndDate + 'T23:59:59') : hoje
+        };
+      default:
+        return {
+          inicio: new Date(ano, mes, 1),
+          fim: new Date(ano, mes + 1, 0, 23, 59, 59)
+        };
+    }
+  };
+
+  const dateRange = getDateRange();
+  
   const [darkMode, setDarkMode] = useState(false);
   
   const [clientes, setClientes] = useState<Cliente[]>([]);
@@ -136,7 +187,7 @@ export default function Home() {
     if (mounted) {
       calculateStats();
     }
-  }, [clientes, pagamentos, gastos, mounted]);
+  }, [clientes, pagamentos, gastos, mounted, periodFilter, customStartDate, customEndDate]);
 
   const loadData = async () => {
     try {
@@ -155,17 +206,28 @@ export default function Home() {
   };
 
   const calculateStats = () => {
-    const totalReceitas = pagamentos
+    // Filtrar pagamentos e gastos por período
+    const pagamentosFiltrados = pagamentos.filter(p => {
+      if (!p.dataPagamento) return false;
+      const dataPag = new Date(p.dataPagamento);
+      return dataPag >= dateRange.inicio && dataPag <= dateRange.fim;
+    });
+
+    const gastosFiltrados = gastos.filter(g => {
+      const dataGasto = new Date(g.data);
+      return dataGasto >= dateRange.inicio && dataGasto <= dateRange.fim && g.status === 'Pago';
+    });
+
+    const totalReceitas = pagamentosFiltrados
       .filter(p => p.status === 'Pago')
       .reduce((sum, p) => sum + p.valor, 0);
     
-    const totalGastos = gastos
-      .filter(g => g.status === 'Pago')
+    const totalGastos = gastosFiltrados
       .reduce((sum, g) => sum + g.valor, 0);
     
     const saldo = totalReceitas - totalGastos;
     
-    const pagamentosPagos = pagamentos.filter(p => p.status === 'Pago');
+    const pagamentosPagos = pagamentosFiltrados.filter(p => p.status === 'Pago');
     const ticketMedio = pagamentosPagos.length > 0 
       ? totalReceitas / pagamentosPagos.length 
       : 0;
@@ -507,6 +569,12 @@ export default function Home() {
                 comparisonData={comparisonData}
                 COLORS={COLORS}
                 pagamentos={pagamentos}
+                periodFilter={periodFilter}
+                setPeriodFilter={setPeriodFilter}
+                customStartDate={customStartDate}
+                setCustomStartDate={setCustomStartDate}
+                customEndDate={customEndDate}
+                setCustomEndDate={setCustomEndDate}
               />
             )}
             
@@ -883,9 +951,59 @@ function NotasFiscaisContent() {
 }
 
 // Componente Dashboard (continuação com Gráfico semanal)
-function DashboardContent({ stats, receitasPorTipo, gastosPorCategoria, comparisonData, COLORS, pagamentos }: any) {
+function DashboardContent({ stats, receitasPorTipo, gastosPorCategoria, comparisonData, COLORS, pagamentos, periodFilter, setPeriodFilter, customStartDate, setCustomStartDate, customEndDate, setCustomEndDate }: any) {
   return (
     <div className="space-y-6">
+      {/* Filtro de Período */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+        <div className="flex flex-col md:flex-row gap-4 items-end">
+          <div className="flex-1">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Período
+            </label>
+            <select
+              value={periodFilter}
+              onChange={(e) => setPeriodFilter(e.target.value)}
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            >
+              <option value="este-mes">Este Mês</option>
+              <option value="mes-passado">Mês Passado</option>
+              <option value="3-meses">Últimos 3 Meses</option>
+              <option value="6-meses">Últimos 6 Meses</option>
+              <option value="ano-atual">Ano Atual</option>
+              <option value="personalizado">Período Personalizado</option>
+            </select>
+          </div>
+          
+          {periodFilter === 'personalizado' && (
+            <>
+              <div className="flex-1">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Data Início
+                </label>
+                <input
+                  type="date"
+                  value={customStartDate}
+                  onChange={(e) => setCustomStartDate(e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                />
+              </div>
+              <div className="flex-1">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Data Fim
+                </label>
+                <input
+                  type="date"
+                  value={customEndDate}
+                  onChange={(e) => setCustomEndDate(e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                />
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
       {/* Cards de Estatísticas */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard
