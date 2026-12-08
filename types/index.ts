@@ -11,6 +11,7 @@ export interface Cliente {
   tipoContrato: TipoContrato;
   valorContrato: number;
   diaVencimento: number;
+  diaVencimento2?: number; // Segundo vencimento para contratos quinzenais
   dataCadastro: string;
   status: StatusCliente;
   observacoes?: string;

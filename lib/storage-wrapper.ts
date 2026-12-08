@@ -42,6 +42,7 @@ export async function getClientes(): Promise<Cliente[]> {
       tipoContrato: item.tipo_contrato,
       valorContrato: parseFloat(item.valor_contrato),
       diaVencimento: item.dia_vencimento,
+      diaVencimento2: item.dia_vencimento_2,
       dataCadastro: item.data_cadastro,
       status: item.status,
       observacoes: item.observacoes,
@@ -65,6 +66,7 @@ export async function addCliente(cliente: Cliente): Promise<void> {
     tipo_contrato: cliente.tipoContrato,
     valor_contrato: cliente.valorContrato,
     dia_vencimento: cliente.diaVencimento,
+    dia_vencimento_2: cliente.diaVencimento2,
     data_cadastro: cliente.dataCadastro,
     status: cliente.status,
     observacoes: cliente.observacoes,
@@ -88,6 +90,7 @@ export async function updateCliente(id: string, cliente: Cliente): Promise<void>
     tipo_contrato: cliente.tipoContrato,
     valor_contrato: cliente.valorContrato,
     dia_vencimento: cliente.diaVencimento,
+    dia_vencimento_2: cliente.diaVencimento2,
     status: cliente.status,
     observacoes: cliente.observacoes,
   };

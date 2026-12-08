@@ -19,6 +19,7 @@ export default function ClienteModal({ isOpen, onClose, onSave, editingCliente }
     tipoContrato: 'Mensal',
     valorContrato: 0,
     diaVencimento: 1,
+    diaVencimento2: undefined,
     status: 'Ativo',
     observacoes: ''
   });
@@ -34,6 +35,7 @@ export default function ClienteModal({ isOpen, onClose, onSave, editingCliente }
         tipoContrato: 'Mensal',
         valorContrato: 0,
         diaVencimento: 1,
+        diaVencimento2: undefined,
         status: 'Ativo',
         observacoes: ''
       });
@@ -52,6 +54,7 @@ export default function ClienteModal({ isOpen, onClose, onSave, editingCliente }
       tipoContrato: formData.tipoContrato as TipoContrato,
       valorContrato: Number(formData.valorContrato),
       diaVencimento: Number(formData.diaVencimento),
+      diaVencimento2: formData.tipoContrato === 'Quinzenal' ? Number(formData.diaVencimento2) : undefined,
       dataCadastro: editingCliente?.dataCadastro || new Date().toISOString(),
       status: formData.status as StatusCliente,
       observacoes: formData.observacoes
@@ -164,7 +167,9 @@ export default function ClienteModal({ isOpen, onClose, onSave, editingCliente }
           {formData.tipoContrato !== 'Avulso' && (
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                {formData.tipoContrato === 'Mensal' ? 'Dia do Vencimento *' : 'Dia da Semana *'}
+                {formData.tipoContrato === 'Mensal' ? 'Dia do Vencimento *' : 
+                 formData.tipoContrato === 'Quinzenal' ? 'Dias de Vencimento *' : 
+                 'Dia da Semana *'}
               </label>
               
               {formData.tipoContrato === 'Mensal' ? (
@@ -178,6 +183,33 @@ export default function ClienteModal({ isOpen, onClose, onSave, editingCliente }
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
                   placeholder="1 a 31"
                 />
+              ) : formData.tipoContrato === 'Quinzenal' ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      max="31"
+                      value={formData.diaVencimento}
+                      onChange={(e) => setFormData({ ...formData, diaVencimento: parseInt(e.target.value) })}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                      placeholder="Dia 1"
+                    />
+                  </div>
+                  <div>
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      max="31"
+                      value={formData.diaVencimento2 || ''}
+                      onChange={(e) => setFormData({ ...formData, diaVencimento2: parseInt(e.target.value) })}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                      placeholder="Dia 2"
+                    />
+                  </div>
+                </div>
               ) : (
                 <select
                   required
