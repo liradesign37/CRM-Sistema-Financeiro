@@ -63,3 +63,34 @@ body {
 .dark ::-webkit-scrollbar-thumb:hover {
   background: #6b7280;
 }
+
+/* Mobile touch targets - mínimo 44x44px */
+@media (max-width: 768px) {
+  button, a, input[type="checkbox"], input[type="radio"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  /* Aumentar fonte em inputs mobile */
+  input, select, textarea {
+    font-size: 16px !important; /* Previne zoom no iOS */
+  }
+  
+  /* Melhorar espaçamento em cards mobile */
+  .mobile-card {
+    padding: 1rem;
+    margin-bottom: 1rem;
+  }
+  
+  /* Gráficos responsivos */
+  .recharts-responsive-container {
+    min-height: 250px !important;
+  }
+}
+
+/* Animações suaves */
+@layer utilities {
+  .transition-smooth {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}

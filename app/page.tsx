@@ -559,10 +559,10 @@ export default function Home() {
           </div>
         </aside>
 
-        {/* Mobile Menu Overlay */}
+        {/* Mobile Menu Overlay - Já existe e está correto */}
         {sidebarOpen && (
           <div 
-            className="md:hidden fixed inset-0 bg-black bg-opacity-50 z-40"
+            className="md:hidden fixed inset-0 bg-black/60 z-40 backdrop-blur-sm"
             onClick={() => setSidebarOpen(false)}
           />
         )}
