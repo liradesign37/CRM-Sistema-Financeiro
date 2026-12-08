@@ -497,8 +497,8 @@ export default function Home() {
   }
 
   return (
-    <div className={`min-h-screen ${darkMode ? 'dark' : ''}`}>
-      <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
+    <div className={`h-screen flex overflow-hidden ${darkMode ? 'dark' : ''}`}>
+      <div className="flex h-full w-full bg-gray-50 dark:bg-gray-900">
         {/* Sidebar Desktop */}
         <aside className={`hidden md:flex ${sidebarOpen ? 'w-64' : 'w-20'} bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 transition-all duration-300 flex-col`}>
           <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
@@ -633,14 +633,14 @@ export default function Home() {
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 overflow-y-auto w-full">
+        <main className="flex-1 flex flex-col h-screen overflow-hidden w-full">
           {/* Header */}
-          <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4 md:p-6 sticky top-0 z-30">
+          <header className="flex-shrink-0 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4 md:p-6">
             <div className="flex items-center justify-between gap-2">
               {/* Mobile Menu Button */}
               <button 
                 onClick={() => setSidebarOpen(true)}
-                className="md:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+                className="md:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-800 dark:text-white"
               >
                 <Menu size={24} />
               </button>
@@ -705,8 +705,8 @@ export default function Home() {
             </div>
           </header>
 
-          {/* Content */}
-          <div className="p-4 md:p-6">
+          {/* Content - Com scroll independente */}
+          <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-gray-50 dark:bg-gray-900">
             {activeTab === 'dashboard' && (
               <DashboardContent 
                 stats={stats} 
