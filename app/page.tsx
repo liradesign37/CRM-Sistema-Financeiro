@@ -350,6 +350,55 @@ export default function Home() {
     { name: 'Meta', valor: stats.metaMensal },
   ];
 
+  // Calcular receitas por semana do mês (corrigido)
+  const hoje = new Date();
+  const mesAtual = hoje.getMonth();
+  const anoAtual = hoje.getFullYear();
+  const ultimoDiaMes = new Date(anoAtual, mesAtual + 1, 0).getDate();
+
+  const receitasPorSemana = [
+    { semana: 'Semana 1 (1-7)', valor: 0 },
+    { semana: 'Semana 2 (8-14)', valor: 0 },
+    { semana: 'Semana 3 (15-21)', valor: 0 },
+    { semana: 'Semana 4 (22-' + ultimoDiaMes + ')', valor: 0 },
+  ];
+
+  pagamentos.filter(p => p.status === 'Pago' && p.dataPagamento).forEach(p => {
+    const dataPag = new Date(p.dataPagamento!);
+    if (dataPag.getMonth() === mesAtual && dataPag.getFullYear() === anoAtual) {
+      const dia = dataPag.getDate();
+      if (dia <= 7) receitasPorSemana[0].valor += p.valor;
+      else if (dia <= 14) receitasPorSemana[1].valor += p.valor;
+      else if (dia <= 21) receitasPorSemana[2].valor += p.valor;
+      else receitasPorSemana[3].valor += p.valor;
+    }
+  });
+
+  // Calcular gráfico comparativo: Receitas por Tipo x Semanas
+  const receitasComparativo = [
+    { semana: 'Semana 1', Semanal: 0, Quinzenal: 0, Mensal: 0, Avulso: 0 },
+    { semana: 'Semana 2', Semanal: 0, Quinzenal: 0, Mensal: 0, Avulso: 0 },
+    { semana: 'Semana 3', Semanal: 0, Quinzenal: 0, Mensal: 0, Avulso: 0 },
+    { semana: 'Semana 4', Semanal: 0, Quinzenal: 0, Mensal: 0, Avulso: 0 },
+  ];
+
+  pagamentos.filter(p => p.status === 'Pago' && p.dataPagamento).forEach(p => {
+    const dataPag = new Date(p.dataPagamento!);
+    if (dataPag.getMonth() === mesAtual && dataPag.getFullYear() === anoAtual) {
+      const dia = dataPag.getDate();
+      let semanaIdx = 0;
+      if (dia <= 7) semanaIdx = 0;
+      else if (dia <= 14) semanaIdx = 1;
+      else if (dia <= 21) semanaIdx = 2;
+      else semanaIdx = 3;
+
+      if (p.tipoContrato === 'Semanal') receitasComparativo[semanaIdx].Semanal += p.valor;
+      else if (p.tipoContrato === 'Quinzenal') receitasComparativo[semanaIdx].Quinzenal += p.valor;
+      else if (p.tipoContrato === 'Mensal') receitasComparativo[semanaIdx].Mensal += p.valor;
+      else if (p.tipoContrato === 'Avulso') receitasComparativo[semanaIdx].Avulso += p.valor;
+    }
+  });
+
   return (
     <div className={`min-h-screen ${darkMode ? 'dark' : ''}`}>
       <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
@@ -567,6 +616,8 @@ export default function Home() {
                 receitasPorTipo={receitasPorTipo}
                 gastosPorCategoria={gastosPorCategoria}
                 comparisonData={comparisonData}
+                receitasPorSemana={receitasPorSemana}
+                receitasComparativo={receitasComparativo}
                 COLORS={COLORS}
                 pagamentos={pagamentos}
                 periodFilter={periodFilter}
@@ -951,7 +1002,7 @@ function NotasFiscaisContent() {
 }
 
 // Componente Dashboard (continuação com Gráfico semanal)
-function DashboardContent({ stats, receitasPorTipo, gastosPorCategoria, comparisonData, COLORS, pagamentos, periodFilter, setPeriodFilter, customStartDate, setCustomStartDate, customEndDate, setCustomEndDate }: any) {
+function DashboardContent({ stats, receitasPorTipo, gastosPorCategoria, comparisonData, receitasPorSemana, receitasComparativo, COLORS, pagamentos, periodFilter, setPeriodFilter, customStartDate, setCustomStartDate, customEndDate, setCustomEndDate }: any) {
   return (
     <div className="space-y-6">
       {/* Filtro de Período */}
@@ -1098,6 +1149,38 @@ function DashboardContent({ stats, receitasPorTipo, gastosPorCategoria, comparis
             </ResponsiveContainer>
           </div>
         )}
+
+        {/* NOVO: Gráfico Receitas Semanais do Mês */}
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <h3 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">Receitas por Semana do Mês</h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={receitasPorSemana}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="semana" angle={-15} textAnchor="end" height={80} />
+              <YAxis />
+              <Tooltip formatter={(value: any) => `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} />
+              <Bar dataKey="valor" fill="#10b981" name="Receita" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* NOVO: Gráfico Comparativo - Receitas por Tipo x Semanas */}
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 lg:col-span-2">
+          <h3 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">Comparativo: Receitas por Tipo x Semanas</h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={receitasComparativo}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="semana" />
+              <YAxis />
+              <Tooltip formatter={(value: any) => `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`} />
+              <Legend />
+              <Bar dataKey="Semanal" fill="#3b82f6" name="Semanal" />
+              <Bar dataKey="Quinzenal" fill="#10b981" name="Quinzenal" />
+              <Bar dataKey="Mensal" fill="#f59e0b" name="Mensal" />
+              <Bar dataKey="Avulso" fill="#ef4444" name="Avulso" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
 
         {/* Gráfico Barras - Comparação */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
