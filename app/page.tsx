@@ -62,6 +62,12 @@ import {
 import { format, isAfter, isBefore, addDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
+// Função para converter string de data sem problemas de timezone
+const parseLocalDate = (dateString: string): Date => {
+  const [year, month, day] = dateString.split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+
 export default function Home() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
@@ -231,7 +237,7 @@ export default function Home() {
         console.log('⚠️ Pagamento sem dataPagamento:', p.clienteNome);
         return false;
       }
-      const dataPag = new Date(p.dataPagamento);
+      const dataPag = parseLocalDate(p.dataPagamento);
       const dentroDoRange = dataPag >= dateRange.inicio && dataPag <= dateRange.fim;
       
       console.log(`${dentroDoRange ? '✅' : '❌'} ${p.clienteNome}:`, {
@@ -248,7 +254,7 @@ export default function Home() {
     console.log('✅ Pagamentos filtrados:', pagamentosFiltrados.length, pagamentosFiltrados.map(p => ({ nome: p.clienteNome, data: p.dataPagamento })));
 
     const gastosFiltrados = gastos.filter(g => {
-      const dataGasto = new Date(g.data);
+      const dataGasto = parseLocalDate(g.data);
       return dataGasto >= dateRange.inicio && dataGasto <= dateRange.fim && g.status === 'Pago';
     });
 
@@ -273,7 +279,7 @@ export default function Home() {
     const hoje = new Date();
     const pagamentosAtrasados = pagamentos.filter(p => {
       if (p.status === 'Pago') return false;
-      const vencimento = new Date(p.dataVencimento);
+      const vencimento = parseLocalDate(p.dataVencimento);
       return isBefore(vencimento, hoje);
     }).length;
     
@@ -366,13 +372,13 @@ export default function Home() {
   // Filtrar pagamentos e gastos pelo período selecionado
   const pagamentosFiltrados = pagamentos.filter(p => {
     if (p.status !== 'Pago' || !p.dataPagamento) return false;
-    const dataPag = new Date(p.dataPagamento);
+    const dataPag = parseLocalDate(p.dataPagamento);
     return dataPag >= dateRange.inicio && dataPag <= dateRange.fim;
   });
 
   const gastosFiltrados = gastos.filter(g => {
     if (g.status !== 'Pago') return false;
-    const dataGasto = new Date(g.data);
+    const dataGasto = parseLocalDate(g.data);
     return dataGasto >= dateRange.inicio && dataGasto <= dateRange.fim;
   });
 
@@ -421,7 +427,7 @@ export default function Home() {
     ];
 
     pagamentosFiltrados.forEach(p => {
-      const dataPag = new Date(p.dataPagamento!);
+      const dataPag = parseLocalDate(p.dataPagamento!);
       const dia = dataPag.getDate();
       if (dia <= 7) receitasPorSemana[0].valor += p.valor;
       else if (dia <= 14) receitasPorSemana[1].valor += p.valor;
@@ -433,7 +439,7 @@ export default function Home() {
     const meses: { [key: string]: number } = {};
     
     pagamentosFiltrados.forEach(p => {
-      const dataPag = new Date(p.dataPagamento!);
+      const dataPag = parseLocalDate(p.dataPagamento!);
       const mesAno = `${dataPag.toLocaleDateString('pt-BR', { month: 'short' })}/${dataPag.getFullYear()}`;
       meses[mesAno] = (meses[mesAno] || 0) + p.valor;
     });
@@ -457,7 +463,7 @@ export default function Home() {
     ];
 
     pagamentosFiltrados.forEach(p => {
-      const dataPag = new Date(p.dataPagamento!);
+      const dataPag = parseLocalDate(p.dataPagamento!);
       const dia = dataPag.getDate();
       let semanaIdx = 0;
       if (dia <= 7) semanaIdx = 0;
@@ -475,7 +481,7 @@ export default function Home() {
     const mesesPorTipo: { [key: string]: any } = {};
     
     pagamentosFiltrados.forEach(p => {
-      const dataPag = new Date(p.dataPagamento!);
+      const dataPag = parseLocalDate(p.dataPagamento!);
       const mesAno = `${dataPag.toLocaleDateString('pt-BR', { month: 'short' })}/${dataPag.getFullYear()}`;
       if (!mesesPorTipo[mesAno]) {
         mesesPorTipo[mesAno] = { semana: mesAno, Semanal: 0, Quinzenal: 0, Mensal: 0, Avulso: 0 };
