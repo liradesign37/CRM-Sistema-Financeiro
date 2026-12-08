@@ -329,19 +329,32 @@ export default function Home() {
 
   const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
 
+  // Filtrar pagamentos e gastos pelo período selecionado
+  const pagamentosFiltrados = pagamentos.filter(p => {
+    if (p.status !== 'Pago' || !p.dataPagamento) return false;
+    const dataPag = new Date(p.dataPagamento);
+    return dataPag >= dateRange.inicio && dataPag <= dateRange.fim;
+  });
+
+  const gastosFiltrados = gastos.filter(g => {
+    if (g.status !== 'Pago') return false;
+    const dataGasto = new Date(g.data);
+    return dataGasto >= dateRange.inicio && dataGasto <= dateRange.fim;
+  });
+
   const receitasPorTipo = [
-    { name: 'Semanal', value: pagamentos.filter(p => p.tipoContrato === 'Semanal' && p.status === 'Pago').reduce((s, p) => s + p.valor, 0) },
-    { name: 'Quinzenal', value: pagamentos.filter(p => p.tipoContrato === 'Quinzenal' && p.status === 'Pago').reduce((s, p) => s + p.valor, 0) },
-    { name: 'Mensal', value: pagamentos.filter(p => p.tipoContrato === 'Mensal' && p.status === 'Pago').reduce((s, p) => s + p.valor, 0) },
-    { name: 'Avulso', value: pagamentos.filter(p => p.tipoContrato === 'Avulso' && p.status === 'Pago').reduce((s, p) => s + p.valor, 0) },
+    { name: 'Semanal', value: pagamentosFiltrados.filter(p => p.tipoContrato === 'Semanal').reduce((s, p) => s + p.valor, 0) },
+    { name: 'Quinzenal', value: pagamentosFiltrados.filter(p => p.tipoContrato === 'Quinzenal').reduce((s, p) => s + p.valor, 0) },
+    { name: 'Mensal', value: pagamentosFiltrados.filter(p => p.tipoContrato === 'Mensal').reduce((s, p) => s + p.valor, 0) },
+    { name: 'Avulso', value: pagamentosFiltrados.filter(p => p.tipoContrato === 'Avulso').reduce((s, p) => s + p.valor, 0) },
   ].filter(item => item.value > 0);
 
   const gastosPorCategoria = [
-    { name: 'Materiais', value: gastos.filter(g => g.categoria === 'Materiais').reduce((s, g) => s + g.valor, 0) },
-    { name: 'Aluguel', value: gastos.filter(g => g.categoria === 'Aluguel').reduce((s, g) => s + g.valor, 0) },
-    { name: 'Salários', value: gastos.filter(g => g.categoria === 'Salários').reduce((s, g) => s + g.valor, 0) },
-    { name: 'Marketing', value: gastos.filter(g => g.categoria === 'Marketing').reduce((s, g) => s + g.valor, 0) },
-    { name: 'Outros', value: gastos.filter(g => g.categoria === 'Outros').reduce((s, g) => s + g.valor, 0) },
+    { name: 'Materiais', value: gastosFiltrados.filter(g => g.categoria === 'Materiais').reduce((s, g) => s + g.valor, 0) },
+    { name: 'Aluguel', value: gastosFiltrados.filter(g => g.categoria === 'Aluguel').reduce((s, g) => s + g.valor, 0) },
+    { name: 'Salários', value: gastosFiltrados.filter(g => g.categoria === 'Salários').reduce((s, g) => s + g.valor, 0) },
+    { name: 'Marketing', value: gastosFiltrados.filter(g => g.categoria === 'Marketing').reduce((s, g) => s + g.valor, 0) },
+    { name: 'Outros', value: gastosFiltrados.filter(g => g.categoria === 'Outros').reduce((s, g) => s + g.valor, 0) },
   ].filter(item => item.value > 0);
 
   const comparisonData = [
@@ -350,41 +363,67 @@ export default function Home() {
     { name: 'Meta', valor: stats.metaMensal },
   ];
 
-  // Calcular receitas por semana do mês (corrigido)
-  const hoje = new Date();
-  const mesAtual = hoje.getMonth();
-  const anoAtual = hoje.getFullYear();
-  const ultimoDiaMes = new Date(anoAtual, mesAtual + 1, 0).getDate();
+  // Calcular receitas por semana do mês (corrigido - respeitando filtro)
+  const dataInicio = dateRange.inicio;
+  const dataFim = dateRange.fim;
+  
+  // Determinar se é visualização de um único mês ou múltiplos meses
+  const mesInicio = dataInicio.getMonth();
+  const anoInicio = dataInicio.getFullYear();
+  const mesFim = dataFim.getMonth();
+  const anoFim = dataFim.getFullYear();
+  const isUnicoMes = (mesInicio === mesFim && anoInicio === anoFim);
 
-  const receitasPorSemana = [
-    { semana: 'Semana 1 (1-7)', valor: 0 },
-    { semana: 'Semana 2 (8-14)', valor: 0 },
-    { semana: 'Semana 3 (15-21)', valor: 0 },
-    { semana: 'Semana 4 (22-' + ultimoDiaMes + ')', valor: 0 },
-  ];
+  let receitasPorSemana: { semana: string; valor: number }[] = [];
+  
+  if (isUnicoMes) {
+    // Visualização de um único mês - dividir em 4 semanas
+    const ultimoDiaMes = new Date(anoInicio, mesInicio + 1, 0).getDate();
+    receitasPorSemana = [
+      { semana: 'Semana 1 (1-7)', valor: 0 },
+      { semana: 'Semana 2 (8-14)', valor: 0 },
+      { semana: 'Semana 3 (15-21)', valor: 0 },
+      { semana: 'Semana 4 (22-' + ultimoDiaMes + ')', valor: 0 },
+    ];
 
-  pagamentos.filter(p => p.status === 'Pago' && p.dataPagamento).forEach(p => {
-    const dataPag = new Date(p.dataPagamento!);
-    if (dataPag.getMonth() === mesAtual && dataPag.getFullYear() === anoAtual) {
+    pagamentosFiltrados.forEach(p => {
+      const dataPag = new Date(p.dataPagamento!);
       const dia = dataPag.getDate();
       if (dia <= 7) receitasPorSemana[0].valor += p.valor;
       else if (dia <= 14) receitasPorSemana[1].valor += p.valor;
       else if (dia <= 21) receitasPorSemana[2].valor += p.valor;
       else receitasPorSemana[3].valor += p.valor;
-    }
-  });
+    });
+  } else {
+    // Visualização de múltiplos meses - agrupar por mês
+    const meses: { [key: string]: number } = {};
+    
+    pagamentosFiltrados.forEach(p => {
+      const dataPag = new Date(p.dataPagamento!);
+      const mesAno = `${dataPag.toLocaleDateString('pt-BR', { month: 'short' })}/${dataPag.getFullYear()}`;
+      meses[mesAno] = (meses[mesAno] || 0) + p.valor;
+    });
 
-  // Calcular gráfico comparativo: Receitas por Tipo x Semanas
-  const receitasComparativo = [
-    { semana: 'Semana 1', Semanal: 0, Quinzenal: 0, Mensal: 0, Avulso: 0 },
-    { semana: 'Semana 2', Semanal: 0, Quinzenal: 0, Mensal: 0, Avulso: 0 },
-    { semana: 'Semana 3', Semanal: 0, Quinzenal: 0, Mensal: 0, Avulso: 0 },
-    { semana: 'Semana 4', Semanal: 0, Quinzenal: 0, Mensal: 0, Avulso: 0 },
-  ];
+    receitasPorSemana = Object.entries(meses).map(([mes, valor]) => ({
+      semana: mes,
+      valor: valor
+    }));
+  }
 
-  pagamentos.filter(p => p.status === 'Pago' && p.dataPagamento).forEach(p => {
-    const dataPag = new Date(p.dataPagamento!);
-    if (dataPag.getMonth() === mesAtual && dataPag.getFullYear() === anoAtual) {
+  // Calcular gráfico comparativo: Receitas por Tipo x Semanas (respeitando filtro)
+  let receitasComparativo: { semana: string; Semanal: number; Quinzenal: number; Mensal: number; Avulso: number }[] = [];
+
+  if (isUnicoMes) {
+    // Visualização de um único mês - dividir em 4 semanas por tipo
+    receitasComparativo = [
+      { semana: 'Semana 1', Semanal: 0, Quinzenal: 0, Mensal: 0, Avulso: 0 },
+      { semana: 'Semana 2', Semanal: 0, Quinzenal: 0, Mensal: 0, Avulso: 0 },
+      { semana: 'Semana 3', Semanal: 0, Quinzenal: 0, Mensal: 0, Avulso: 0 },
+      { semana: 'Semana 4', Semanal: 0, Quinzenal: 0, Mensal: 0, Avulso: 0 },
+    ];
+
+    pagamentosFiltrados.forEach(p => {
+      const dataPag = new Date(p.dataPagamento!);
       const dia = dataPag.getDate();
       let semanaIdx = 0;
       if (dia <= 7) semanaIdx = 0;
@@ -396,8 +435,26 @@ export default function Home() {
       else if (p.tipoContrato === 'Quinzenal') receitasComparativo[semanaIdx].Quinzenal += p.valor;
       else if (p.tipoContrato === 'Mensal') receitasComparativo[semanaIdx].Mensal += p.valor;
       else if (p.tipoContrato === 'Avulso') receitasComparativo[semanaIdx].Avulso += p.valor;
-    }
-  });
+    });
+  } else {
+    // Visualização de múltiplos meses - agrupar por mês e tipo
+    const mesesPorTipo: { [key: string]: any } = {};
+    
+    pagamentosFiltrados.forEach(p => {
+      const dataPag = new Date(p.dataPagamento!);
+      const mesAno = `${dataPag.toLocaleDateString('pt-BR', { month: 'short' })}/${dataPag.getFullYear()}`;
+      if (!mesesPorTipo[mesAno]) {
+        mesesPorTipo[mesAno] = { semana: mesAno, Semanal: 0, Quinzenal: 0, Mensal: 0, Avulso: 0 };
+      }
+      
+      if (p.tipoContrato === 'Semanal') mesesPorTipo[mesAno].Semanal += p.valor;
+      else if (p.tipoContrato === 'Quinzenal') mesesPorTipo[mesAno].Quinzenal += p.valor;
+      else if (p.tipoContrato === 'Mensal') mesesPorTipo[mesAno].Mensal += p.valor;
+      else if (p.tipoContrato === 'Avulso') mesesPorTipo[mesAno].Avulso += p.valor;
+    });
+
+    receitasComparativo = Object.values(mesesPorTipo);
+  }
 
   return (
     <div className={`min-h-screen ${darkMode ? 'dark' : ''}`}>
