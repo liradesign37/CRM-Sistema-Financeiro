@@ -17,18 +17,24 @@ export default function LoginPage() {
     setError('');
     setIsLoading(true);
 
+    console.log('🔐 Tentando login com:', { username, password });
+
     try {
       const user = await loginSupabase(username, password);
       
+      console.log('👤 Resposta do Supabase:', user);
+      
       if (user) {
         localStorage.setItem('currentUser', JSON.stringify(user));
+        console.log('✅ Login bem-sucedido! Redirecionando...');
         router.push('/');
       } else {
+        console.log('❌ Usuário não encontrado ou senha incorreta');
         setError('Usuário ou senha incorretos');
       }
     } catch (err) {
+      console.error('🚨 Erro no login:', err);
       setError('Erro ao fazer login. Tente novamente.');
-      console.error(err);
     } finally {
       setIsLoading(false);
     }

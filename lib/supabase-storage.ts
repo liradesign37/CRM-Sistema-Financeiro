@@ -191,6 +191,8 @@ export async function deleteGastoSupabase(id: string) {
 // ============================================
 
 export async function loginSupabase(username: string, password: string) {
+  console.log('📡 Buscando usuário no Supabase:', { username });
+  
   const { data, error } = await supabase
     .from('usuarios')
     .select('*')
@@ -198,10 +200,17 @@ export async function loginSupabase(username: string, password: string) {
     .eq('password', password)
     .single();
   
-  if (error || !data) {
+  if (error) {
+    console.error('❌ Erro do Supabase:', error);
     return null;
   }
   
+  if (!data) {
+    console.log('⚠️ Nenhum usuário encontrado');
+    return null;
+  }
+  
+  console.log('✅ Usuário encontrado:', data);
   return data;
 }
 
