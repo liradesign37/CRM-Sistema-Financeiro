@@ -76,7 +76,7 @@ export default function GastoModal({ isOpen, onClose, onSave, editingGasto }: Ga
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={editingGasto ? 'Editar Gasto' : 'Novo Gasto'}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Data *
@@ -123,7 +123,7 @@ export default function GastoModal({ isOpen, onClose, onSave, editingGasto }: Ga
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Valor *
