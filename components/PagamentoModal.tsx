@@ -50,10 +50,20 @@ export default function PagamentoModal({ isOpen, onClose, onSave, editingPagamen
   // Atualiza formData quando editingPagamento mudar
   useEffect(() => {
     if (editingPagamento) {
+      console.log('🔄 Carregando pagamento para edição:', editingPagamento);
+      console.log('Data Vencimento (banco):', editingPagamento.dataVencimento);
+      console.log('Data Pagamento (banco):', editingPagamento.dataPagamento);
+      
+      const dataVencFormatada = editingPagamento.dataVencimento ? format(new Date(editingPagamento.dataVencimento), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd');
+      const dataPagFormatada = editingPagamento.dataPagamento ? format(new Date(editingPagamento.dataPagamento), 'yyyy-MM-dd') : '';
+      
+      console.log('Data Vencimento (formatada):', dataVencFormatada);
+      console.log('Data Pagamento (formatada):', dataPagFormatada);
+      
       setFormData({
         ...editingPagamento,
-        dataVencimento: editingPagamento.dataVencimento ? format(new Date(editingPagamento.dataVencimento), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
-        dataPagamento: editingPagamento.dataPagamento ? format(new Date(editingPagamento.dataPagamento), 'yyyy-MM-dd') : ''
+        dataVencimento: dataVencFormatada,
+        dataPagamento: dataPagFormatada
       });
     } else {
       setFormData({
@@ -87,6 +97,10 @@ export default function PagamentoModal({ isOpen, onClose, onSave, editingPagamen
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    console.log('📝 Salvando pagamento...');
+    console.log('Data Vencimento (formulário):', formData.dataVencimento);
+    console.log('Data Pagamento (formulário):', formData.dataPagamento);
+    
     // Calcular status automaticamente
     let status: StatusPagamento = 'Pendente';
     if (formData.dataPagamento) {
@@ -104,22 +118,27 @@ export default function PagamentoModal({ isOpen, onClose, onSave, editingPagamen
       valor: Number(formData.valor),
       formaPagamento: formData.formaPagamento as FormaPagamento,
       dataVencimento: formData.dataVencimento!,
-      dataPagamento: formData.dataPagamento,
+      dataPagamento: formData.dataPagamento || undefined,
       status,
       observacoes: formData.observacoes
     };
 
+    console.log('💾 Objeto completo sendo salvo:', novoPagamento);
+
     try {
       if (editingPagamento) {
+        console.log('✏️ Atualizando pagamento ID:', editingPagamento.id);
         await updatePagamento(editingPagamento.id, novoPagamento);
       } else {
+        console.log('➕ Criando novo pagamento');
         await addPagamento(novoPagamento);
       }
       
+      console.log('✅ Pagamento salvo com sucesso!');
       onSave();
       onClose();
     } catch (error) {
-      console.error('Erro ao salvar pagamento:', error);
+      console.error('❌ Erro ao salvar pagamento:', error);
       alert('Erro ao salvar pagamento. Tente novamente.');
     }
   };

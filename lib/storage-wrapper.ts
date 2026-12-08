@@ -153,6 +153,9 @@ export async function addPagamento(pagamento: Pagamento): Promise<void> {
 }
 
 export async function updatePagamento(id: string, pagamento: Pagamento): Promise<void> {
+  console.log('📡 storage-wrapper: Atualizando pagamento', id);
+  console.log('Dados recebidos:', pagamento);
+  
   const dbPagamento = {
     cliente_id: pagamento.clienteId,
     cliente_nome: pagamento.clienteNome,
@@ -161,12 +164,15 @@ export async function updatePagamento(id: string, pagamento: Pagamento): Promise
     valor: pagamento.valor,
     forma_pagamento: pagamento.formaPagamento,
     data_vencimento: pagamento.dataVencimento,
-    data_pagamento: pagamento.dataPagamento,
+    data_pagamento: pagamento.dataPagamento || null,
     status: pagamento.status,
     observacoes: pagamento.observacoes,
   };
   
+  console.log('Objeto para Supabase (snake_case):', dbPagamento);
+  
   await updatePagamentoSupabase(id, dbPagamento);
+  console.log('✅ Pagamento atualizado no Supabase');
 }
 
 export async function deletePagamento(id: string): Promise<void> {
