@@ -93,12 +93,16 @@ export default function Home() {
     const ano = hoje.getFullYear();
     const mes = hoje.getMonth();
     
+    console.log('🗓️ Calculando dateRange:', { periodFilter, hoje, ano, mes });
+    
     switch (periodFilter) {
       case 'este-mes':
-        return {
+        const range = {
           inicio: new Date(ano, mes, 1),
           fim: new Date(ano, mes + 1, 0, 23, 59, 59)
         };
+        console.log('📅 Este mês:', range);
+        return range;
       case 'mes-passado':
         return {
           inicio: new Date(ano, mes - 1, 1),
@@ -206,12 +210,17 @@ export default function Home() {
   };
 
   const calculateStats = () => {
+    console.log('📊 Calculando stats com dateRange:', dateRange);
+    console.log('💰 Total de pagamentos:', pagamentos.length);
+    
     // Filtrar pagamentos e gastos por período
     const pagamentosFiltrados = pagamentos.filter(p => {
       if (!p.dataPagamento) return false;
       const dataPag = new Date(p.dataPagamento);
       return dataPag >= dateRange.inicio && dataPag <= dateRange.fim;
     });
+    
+    console.log('✅ Pagamentos filtrados:', pagamentosFiltrados.length, pagamentosFiltrados.map(p => ({ nome: p.clienteNome, data: p.dataPagamento })));
 
     const gastosFiltrados = gastos.filter(g => {
       const dataGasto = new Date(g.data);
