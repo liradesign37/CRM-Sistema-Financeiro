@@ -84,9 +84,21 @@ body {
     min-width: 44px;
   }
   
-  /* Aumentar fonte em inputs mobile */
-  input, select, textarea {
+  /* Aumentar fonte em inputs mobile e garantir cor visível */
+  input:not([type="checkbox"]):not([type="radio"]), 
+  select, 
+  textarea {
     font-size: 16px !important; /* Previne zoom no iOS */
+    background-color: white !important;
+    color: #1f2937 !important; /* Texto escuro no modo claro */
+  }
+  
+  /* Cor de texto no dark mode */
+  .dark input:not([type="checkbox"]):not([type="radio"]), 
+  .dark select, 
+  .dark textarea {
+    background-color: #374151 !important;
+    color: #ffffff !important;
   }
   
   /* Melhorar espaçamento em cards mobile */
@@ -99,6 +111,21 @@ body {
   .recharts-responsive-container {
     min-height: 250px !important;
   }
+}
+
+/* Garantir cor visível em TODOS inputs (desktop e mobile) */
+input:not([type="checkbox"]):not([type="radio"]), 
+select, 
+textarea {
+  background-color: white;
+  color: #1f2937;
+}
+
+.dark input:not([type="checkbox"]):not([type="radio"]), 
+.dark select, 
+.dark textarea {
+  background-color: #374151;
+  color: #ffffff;
 }
 
 /* Animações suaves */
