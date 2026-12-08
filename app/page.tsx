@@ -21,7 +21,8 @@ import {
   Target,
   Receipt,
   TrendingDown,
-  LogOut
+  LogOut,
+  RefreshCw
 } from 'lucide-react';
 import ClienteModal from '@/components/ClienteModal';
 import PagamentoModal from '@/components/PagamentoModal';
@@ -191,6 +192,25 @@ export default function Home() {
     
     initializeSampleData();
     loadData();
+
+    // Atualizar dados a cada 30 segundos (polling)
+    const intervalId = setInterval(() => {
+      console.log('🔄 Atualizando dados automaticamente...');
+      loadData();
+    }, 30000); // 30 segundos
+
+    // Atualizar quando a janela/aba volta a ter foco
+    const handleFocus = () => {
+      console.log('👀 Aba focada - Recarregando dados...');
+      loadData();
+    };
+    window.addEventListener('focus', handleFocus);
+
+    // Cleanup
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener('focus', handleFocus);
+    };
   }, [router]);
 
   useEffect(() => {
@@ -667,7 +687,19 @@ export default function Home() {
                   />
                 </div>
 
-                {/* Botões de Backup - Ícones no mobile */}
+                {/* Botões de Backup e Refresh - Ícones no mobile */}
+                <button
+                  onClick={() => {
+                    console.log('🔄 Recarregando dados manualmente...');
+                    loadData();
+                  }}
+                  className="flex items-center gap-2 px-3 md:px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                  title="Atualizar dados"
+                >
+                  <RefreshCw size={20} />
+                  <span className="hidden lg:inline">Atualizar</span>
+                </button>
+
                 <button
                   onClick={handleExportData}
                   className="flex items-center gap-2 px-3 md:px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
