@@ -72,11 +72,8 @@ export async function addCliente(cliente: Cliente): Promise<void> {
     observacoes: cliente.observacoes,
   };
   
-  console.log('📡 Enviando para Supabase:', dbCliente);
-  
   try {
     await addClienteSupabase(dbCliente, userId);
-    console.log('✅ Cliente adicionado ao Supabase');
   } catch (error: any) {
     console.error('❌ Erro do Supabase:', error);
     throw error;
@@ -153,9 +150,6 @@ export async function addPagamento(pagamento: Pagamento): Promise<void> {
 }
 
 export async function updatePagamento(id: string, pagamento: Pagamento): Promise<void> {
-  console.log('📡 storage-wrapper: Atualizando pagamento', id);
-  console.log('Dados recebidos:', pagamento);
-  
   const dbPagamento = {
     cliente_id: pagamento.clienteId,
     cliente_nome: pagamento.clienteNome,
@@ -169,10 +163,7 @@ export async function updatePagamento(id: string, pagamento: Pagamento): Promise
     observacoes: pagamento.observacoes,
   };
   
-  console.log('Objeto para Supabase (snake_case):', dbPagamento);
-  
   await updatePagamentoSupabase(id, dbPagamento);
-  console.log('✅ Pagamento atualizado no Supabase');
 }
 
 export async function deletePagamento(id: string): Promise<void> {

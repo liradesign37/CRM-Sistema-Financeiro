@@ -50,15 +50,13 @@ export default function PagamentoModal({ isOpen, onClose, onSave, editingPagamen
   // Atualiza formData quando editingPagamento mudar
   useEffect(() => {
     if (editingPagamento) {
-      console.log('🔄 Carregando pagamento para edição:', editingPagamento);
-      console.log('Data Vencimento (banco):', editingPagamento.dataVencimento);
-      console.log('Data Pagamento (banco):', editingPagamento.dataPagamento);
-      
-      const dataVencFormatada = editingPagamento.dataVencimento ? format(new Date(editingPagamento.dataVencimento), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd');
-      const dataPagFormatada = editingPagamento.dataPagamento ? format(new Date(editingPagamento.dataPagamento), 'yyyy-MM-dd') : '';
-      
-      console.log('Data Vencimento (formatada):', dataVencFormatada);
-      console.log('Data Pagamento (formatada):', dataPagFormatada);
+      // Usar substring para evitar problemas de timezone
+      const dataVencFormatada = editingPagamento.dataVencimento 
+        ? editingPagamento.dataVencimento.substring(0, 10)
+        : format(new Date(), 'yyyy-MM-dd');
+      const dataPagFormatada = editingPagamento.dataPagamento 
+        ? editingPagamento.dataPagamento.substring(0, 10)
+        : '';
       
       setFormData({
         ...editingPagamento,
