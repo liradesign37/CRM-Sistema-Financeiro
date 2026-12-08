@@ -43,6 +43,8 @@ export default function ClienteModal({ isOpen, onClose, onSave, editingCliente }
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    console.log('📝 Dados do formulário:', formData);
+    
     const novoCliente: Cliente = {
       id: editingCliente?.id || Date.now().toString(),
       nome: formData.nome!,
@@ -55,18 +57,24 @@ export default function ClienteModal({ isOpen, onClose, onSave, editingCliente }
       observacoes: formData.observacoes
     };
 
+    console.log('💾 Cliente formatado:', novoCliente);
+
     try {
       if (editingCliente) {
+        console.log('✏️ Atualizando cliente:', editingCliente.id);
         await updateCliente(editingCliente.id, novoCliente);
       } else {
+        console.log('➕ Criando novo cliente');
         await addCliente(novoCliente);
       }
       
+      console.log('✅ Cliente salvo com sucesso!');
       onSave();
       onClose();
-    } catch (error) {
-      console.error('Erro ao salvar cliente:', error);
-      alert('Erro ao salvar cliente. Tente novamente.');
+    } catch (error: any) {
+      console.error('❌ Erro ao salvar cliente:', error);
+      console.error('Detalhes do erro:', error.message, error.code);
+      alert(`Erro ao salvar cliente: ${error.message || 'Tente novamente.'}`);
     }
   };
 

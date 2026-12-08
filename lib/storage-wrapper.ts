@@ -54,6 +54,8 @@ export async function getClientes(): Promise<Cliente[]> {
 
 export async function addCliente(cliente: Cliente): Promise<void> {
   const userId = getCurrentUserId();
+  console.log('👤 User ID:', userId);
+  
   if (!userId) throw new Error('Usuário não autenticado');
   
   const dbCliente = {
@@ -68,7 +70,15 @@ export async function addCliente(cliente: Cliente): Promise<void> {
     observacoes: cliente.observacoes,
   };
   
-  await addClienteSupabase(dbCliente, userId);
+  console.log('📡 Enviando para Supabase:', dbCliente);
+  
+  try {
+    await addClienteSupabase(dbCliente, userId);
+    console.log('✅ Cliente adicionado ao Supabase');
+  } catch (error: any) {
+    console.error('❌ Erro do Supabase:', error);
+    throw error;
+  }
 }
 
 export async function updateCliente(id: string, cliente: Cliente): Promise<void> {
