@@ -191,6 +191,7 @@ export default function Home() {
       document.documentElement.classList.add('dark');
     }
     
+    // Carregar dados iniciais
     initializeSampleData();
     loadData();
 
@@ -214,8 +215,9 @@ export default function Home() {
     };
   }, [router]);
 
+  // Calcular stats sempre que dados mudarem
   useEffect(() => {
-    if (mounted) {
+    if (mounted && clientes.length >= 0) { // Permite calcular mesmo com arrays vazios
       calculateStats();
     }
   }, [clientes, pagamentos, gastos, mounted, periodFilter, customStartDate, customEndDate, metaMensalState]);
@@ -252,6 +254,13 @@ export default function Home() {
   };
 
   const calculateStats = () => {
+    console.log('📊 Calculando stats...', { 
+      clientes: clientes.length, 
+      pagamentos: pagamentos.length, 
+      gastos: gastos.length,
+      metaMensalState 
+    });
+    
     console.log('📊 Calculando stats com dateRange:', dateRange);
     console.log('💰 Total de pagamentos:', pagamentos.length);
     
